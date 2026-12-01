@@ -80,24 +80,26 @@ img { max-width: 100%; height: auto; vertical-align: middle; }
    PC ではメニューの左の範囲に出し、右端はメニューのガラスの下でぼかす（顔はメニューにかけない）。スマホは帯いっぱい（見せる所は --sp）。暗くするのはコピーの後ろだけ */
 .hero__slide.is-collage { background-color: #071636; background-position: center; background-size: cover; background-repeat: no-repeat; }   /* 帯いっぱいに、その画像をぼかした背景（index.html の background-image）を敷き、メニューの後ろにも絵が見えるようにする */
 .hero__slide.is-collage :is(img, video) { display: block; object-position: var(--sp, 50% 50%); }
-@media (min-width: 961px) {   /* 写真の右端はメニューの左上の角より 12px 左（右端の近くの顔も、メニューにかからない） */
-  .hero__slides { container-type: inline-size; }   /* 100cqw = 帯の幅 */
+@media (min-width: 961px) {
+  /* 右のメニューは、大きさはそのままで、帯の右の外へ --sh だけはみ出させる（画面の余白があるだけ。最大 60px、幅1280では 8px）。
+     メニューの左側は、縦から 20° の斜めのグラデーションで写真になじませる（--gl = その横の長さ）。人の顔にかからない長さと傾きにしてある */
+  .hero { --sh: clamp(0px, (100vw - min(100vw - 40px, 1240px)) / 2 - 12px, 60px); --gl: calc(112px + var(--sh) * .55); }
+  .hero__slides { container-type: inline-size; -webkit-mask: linear-gradient(102deg, rgb(0 0 0 / 1.000) calc(92.62% - 110px * 1), rgb(0 0 0 / 0.980) calc(92.62% - 110px * 0.9167), rgb(0 0 0 / 0.926) calc(92.62% - 110px * 0.8333), rgb(0 0 0 / 0.844) calc(92.62% - 110px * 0.75), rgb(0 0 0 / 0.741) calc(92.62% - 110px * 0.6667), rgb(0 0 0 / 0.624) calc(92.62% - 110px * 0.5833), rgb(0 0 0 / 0.500) calc(92.62% - 110px * 0.5), rgb(0 0 0 / 0.376) calc(92.62% - 110px * 0.4167), rgb(0 0 0 / 0.259) calc(92.62% - 110px * 0.3333), rgb(0 0 0 / 0.156) calc(92.62% - 110px * 0.25), rgb(0 0 0 / 0.074) calc(92.62% - 110px * 0.1667), rgb(0 0 0 / 0.020) calc(92.62% - 110px * 0.08333), rgb(0 0 0 / 0.000) calc(92.62% - 110px * 0)); mask: linear-gradient(102deg, rgb(0 0 0 / 1.000) calc(92.62% - 110px * 1), rgb(0 0 0 / 0.980) calc(92.62% - 110px * 0.9167), rgb(0 0 0 / 0.926) calc(92.62% - 110px * 0.8333), rgb(0 0 0 / 0.844) calc(92.62% - 110px * 0.75), rgb(0 0 0 / 0.741) calc(92.62% - 110px * 0.6667), rgb(0 0 0 / 0.624) calc(92.62% - 110px * 0.5833), rgb(0 0 0 / 0.500) calc(92.62% - 110px * 0.5), rgb(0 0 0 / 0.376) calc(92.62% - 110px * 0.4167), rgb(0 0 0 / 0.259) calc(92.62% - 110px * 0.3333), rgb(0 0 0 / 0.156) calc(92.62% - 110px * 0.25), rgb(0 0 0 / 0.074) calc(92.62% - 110px * 0.1667), rgb(0 0 0 / 0.020) calc(92.62% - 110px * 0.08333), rgb(0 0 0 / 0.000) calc(92.62% - 110px * 0)); }   /* 100cqw = 帯の幅。帯の右端は、はみ出したメニューの後ろに縦の線が見えないよう、斜めにページの地へ溶かす */
   /* 背景（Top画像の 背景を作る.py で作る）は、写真と同じ絵を少しぼかしたものに、縁の色をのばして離れるほどぼかし暗くしたもの。
      背景の縦横は写真の 1.5 倍で、写真は左の端・上から 1/6 の所にある。これを写真とぴったり同じ大きさ・位置に重ねる（--ar = 写真の横/縦、--bx・--by = 見せる位置。index.html に build.py が書く）。
      写真の端が消えていく所では、同じ絵のぼけに変わるだけなので、つなぎ目が見えない */
-  .hero__slide.is-collage { --bw: calc(100cqw - 290px); --bh: calc(100cqw * .375);   /* 写真の箱の幅と、帯の高さ（8:3） */
+  .hero__slide.is-collage { --bw: calc(100cqw - 290px + var(--sh) * .6); --bh: calc(100cqw * .375);   /* 写真の箱の幅と、帯の高さ（8:3） */
     --dw: max(var(--bw), calc(var(--bh) * var(--ar))); --dh: calc(var(--dw) / var(--ar));   /* 写真が実際に描かれる大きさ（object-fit: cover と同じ） */
     background-size: calc(var(--dw) * 1.5) calc(var(--dh) * 1.5);
     background-position: calc((var(--bw) - var(--dw)) * var(--bx)) calc((var(--bh) - var(--dh)) * var(--by) - var(--dh) / 4); }
-  .hero__slide.is-whole { --dw: var(--bw); background-position: 0 calc((var(--bh) - var(--dh)) / 2 - var(--dh) / 4); }   /* 全体: 写真は幅いっぱいで、上下の真ん中 */
-  /* 写真の端の消え方は、始まりと終わりの傾きが0の曲線（直線で消すと、始まりと終わりに段が見える）。
-     メニューの左の縁（9° の斜め。帯の上の端で 100cqw - 274.5px = 300 - 22 - 22×tan 9°。.9877 = cos 9°）から右へ 64px と、右端の 10px */
-  .hero__slide.is-collage :is(img, video) { width: calc(100% - 290px); object-position: var(--pos, 50% 50%);
-    --fade-menu: linear-gradient(99deg, rgb(0 0 0 / 1) calc((100cqw - 274.5px) * .9877), rgb(0 0 0 / .984) calc((100cqw - 266.5px) * .9877), rgb(0 0 0 / .896) calc((100cqw - 258.5px) * .9877), rgb(0 0 0 / .725) calc((100cqw - 250.5px) * .9877), rgb(0 0 0 / .5) calc((100cqw - 242.5px) * .9877), rgb(0 0 0 / .275) calc((100cqw - 234.5px) * .9877), rgb(0 0 0 / .104) calc((100cqw - 226.5px) * .9877), rgb(0 0 0 / .016) calc((100cqw - 218.5px) * .9877), rgb(0 0 0 / 0) calc((100cqw - 210.5px) * .9877));
-    --fade-end: linear-gradient(270deg, rgb(0 0 0 / 0) 0px, rgb(0 0 0 / .016) 1.25px, rgb(0 0 0 / .104) 2.5px, rgb(0 0 0 / .275) 3.75px, rgb(0 0 0 / .5) 5px, rgb(0 0 0 / .725) 6.25px, rgb(0 0 0 / .896) 7.5px, rgb(0 0 0 / .984) 8.75px, rgb(0 0 0 / 1) 10px);
+  .hero__slide.is-whole { --bw: calc(100cqw - 316px + var(--sh) * .6); --dw: var(--bw); background-position: 0 calc((var(--bh) - var(--dh)) / 2 - var(--dh) / 4); }   /* 全体: 写真は幅いっぱいで、上下の真ん中（右端の人の顔がメニューにかからないよう、少し狭く） */
+  /* 写真の端の消え方は、始まりと終わりの傾きが0の曲線（直線で消すと、始まりと終わりに段が見える）: 縦から 12° の斜めに 110px と、右端の 34px */
+  .hero__slide.is-collage :is(img, video) { width: var(--bw); object-position: var(--pos, 50% 50%);
+    --fade-menu: linear-gradient(102deg, rgb(0 0 0 / 1.000) calc((100cqw - 209.8px + var(--sh) - 110px * 1) * 0.9781), rgb(0 0 0 / 0.995) calc((100cqw - 209.8px + var(--sh) - 110px * 0.9167) * 0.9781), rgb(0 0 0 / 0.965) calc((100cqw - 209.8px + var(--sh) - 110px * 0.8333) * 0.9781), rgb(0 0 0 / 0.896) calc((100cqw - 209.8px + var(--sh) - 110px * 0.75) * 0.9781), rgb(0 0 0 / 0.790) calc((100cqw - 209.8px + var(--sh) - 110px * 0.6667) * 0.9781), rgb(0 0 0 / 0.653) calc((100cqw - 209.8px + var(--sh) - 110px * 0.5833) * 0.9781), rgb(0 0 0 / 0.500) calc((100cqw - 209.8px + var(--sh) - 110px * 0.5) * 0.9781), rgb(0 0 0 / 0.347) calc((100cqw - 209.8px + var(--sh) - 110px * 0.4167) * 0.9781), rgb(0 0 0 / 0.210) calc((100cqw - 209.8px + var(--sh) - 110px * 0.3333) * 0.9781), rgb(0 0 0 / 0.104) calc((100cqw - 209.8px + var(--sh) - 110px * 0.25) * 0.9781), rgb(0 0 0 / 0.035) calc((100cqw - 209.8px + var(--sh) - 110px * 0.1667) * 0.9781), rgb(0 0 0 / 0.005) calc((100cqw - 209.8px + var(--sh) - 110px * 0.08333) * 0.9781), rgb(0 0 0 / 0.000) calc((100cqw - 209.8px + var(--sh) - 110px * 0) * 0.9781));
+    --fade-end: linear-gradient(270deg, rgb(0 0 0 / 0.000) 0px, rgb(0 0 0 / 0.005) 2.833px, rgb(0 0 0 / 0.035) 5.667px, rgb(0 0 0 / 0.104) 8.5px, rgb(0 0 0 / 0.210) 11.33px, rgb(0 0 0 / 0.347) 14.17px, rgb(0 0 0 / 0.500) 17px, rgb(0 0 0 / 0.653) 19.83px, rgb(0 0 0 / 0.790) 22.67px, rgb(0 0 0 / 0.896) 25.5px, rgb(0 0 0 / 0.965) 28.33px, rgb(0 0 0 / 0.995) 31.17px, rgb(0 0 0 / 1.000) 34px);
     -webkit-mask: var(--fade-menu), var(--fade-end); -webkit-mask-composite: source-in; mask: var(--fade-menu), var(--fade-end); mask-composite: intersect; }
   .hero__slide.is-whole :is(img, video) { position: absolute; left: 0; top: 50%; height: auto; max-height: 100%; translate: 0 -50%; object-fit: contain;
-    --fade-tb: linear-gradient(180deg, rgb(0 0 0 / 0) 0px, rgb(0 0 0 / .016) 3px, rgb(0 0 0 / .104) 6px, rgb(0 0 0 / .275) 9px, rgb(0 0 0 / .5) 12px, rgb(0 0 0 / .725) 15px, rgb(0 0 0 / .896) 18px, rgb(0 0 0 / .984) 21px, rgb(0 0 0 / 1) 24px, rgb(0 0 0 / 1) calc(100% - 24px), rgb(0 0 0 / .984) calc(100% - 21px), rgb(0 0 0 / .896) calc(100% - 18px), rgb(0 0 0 / .725) calc(100% - 15px), rgb(0 0 0 / .5) calc(100% - 12px), rgb(0 0 0 / .275) calc(100% - 9px), rgb(0 0 0 / .104) calc(100% - 6px), rgb(0 0 0 / .016) calc(100% - 3px), rgb(0 0 0 / 0) 100%);
+    --fade-tb: linear-gradient(180deg, rgb(0 0 0 / 0.000) 0px, rgb(0 0 0 / 0.005) 2px, rgb(0 0 0 / 0.035) 4px, rgb(0 0 0 / 0.104) 6px, rgb(0 0 0 / 0.210) 8px, rgb(0 0 0 / 0.347) 10px, rgb(0 0 0 / 0.500) 12px, rgb(0 0 0 / 0.653) 14px, rgb(0 0 0 / 0.790) 16px, rgb(0 0 0 / 0.896) 18px, rgb(0 0 0 / 0.965) 20px, rgb(0 0 0 / 0.995) 22px, rgb(0 0 0 / 1.000) 24px, rgb(0 0 0 / 1.000) calc(100% - 24px), rgb(0 0 0 / 0.995) calc(100% - 22px), rgb(0 0 0 / 0.965) calc(100% - 20px), rgb(0 0 0 / 0.896) calc(100% - 18px), rgb(0 0 0 / 0.790) calc(100% - 16px), rgb(0 0 0 / 0.653) calc(100% - 14px), rgb(0 0 0 / 0.500) calc(100% - 12px), rgb(0 0 0 / 0.347) calc(100% - 10px), rgb(0 0 0 / 0.210) calc(100% - 8px), rgb(0 0 0 / 0.104) calc(100% - 6px), rgb(0 0 0 / 0.035) calc(100% - 4px), rgb(0 0 0 / 0.005) calc(100% - 2px), rgb(0 0 0 / 0.000) calc(100% - 0px));
     -webkit-mask: var(--fade-menu), var(--fade-end), var(--fade-tb); -webkit-mask-composite: source-in; mask: var(--fade-menu), var(--fade-end), var(--fade-tb); mask-composite: intersect; }   /* 全体: 上下の縁も 24px で消す（横の線を出さない） */
 }
 .hero__slide.is-collage::after { background: radial-gradient(ellipse 66% 80% at 0% 100%, rgba(6,19,48,.9), rgba(6,19,48,.55) 45%, transparent 78%); }
@@ -136,7 +138,16 @@ img { max-width: 100%; height: auto; vertical-align: middle; }
 .hero__menu a .fa { font-size: 15px; color: #dbe9ff; }
 .hero__menu a::after { content: "\f054"; font-family: FontAwesome; margin-left: auto; font-size: 11px; color: var(--sub); }
 .hero__menu a:hover { color: var(--memorial-hi); }
-@media (min-width: 961px) { .hero__menu { background: rgba(5, 16, 40, .55); } .hero__menu a { text-shadow: 0 1px 2px rgba(3, 10, 28, .9), 0 0 8px rgba(3, 10, 28, .8); } }   /* PC は写真に重なるので、薄くして写真を透かす。明るい写真の上でも読めるよう、文字のまわりを暗くする（スマホは .78 のまま） */
+@media (min-width: 961px) {   /* PC: 帯の右へはみ出させ、ガラスは左へ 200px のばした ::before に移して、左側を斜めになめらかに消す（線を出さない）。明るい写真の上でも読めるよう、文字のまわりを暗くする */
+  .hero__menu { margin-left: calc(22px + var(--sh)); margin-right: calc(-1 * var(--sh)); border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; pointer-events: none; }
+  .hero__menu::before { content: ""; position: absolute; z-index: -1; inset: -22px 0 calc(-1 * var(--mb, 70px)) -200px; background: rgba(5, 16, 40, .6); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+    --g: linear-gradient(101.62deg, rgb(0 0 0 / 0.000) calc((282.9px - var(--gl) * 1) * 0.9795), rgb(0 0 0 / 0.020) calc((282.9px - var(--gl) * 0.9167) * 0.9795), rgb(0 0 0 / 0.074) calc((282.9px - var(--gl) * 0.8333) * 0.9795), rgb(0 0 0 / 0.156) calc((282.9px - var(--gl) * 0.75) * 0.9795), rgb(0 0 0 / 0.259) calc((282.9px - var(--gl) * 0.6667) * 0.9795), rgb(0 0 0 / 0.376) calc((282.9px - var(--gl) * 0.5833) * 0.9795), rgb(0 0 0 / 0.500) calc((282.9px - var(--gl) * 0.5) * 0.9795), rgb(0 0 0 / 0.624) calc((282.9px - var(--gl) * 0.4167) * 0.9795), rgb(0 0 0 / 0.741) calc((282.9px - var(--gl) * 0.3333) * 0.9795), rgb(0 0 0 / 0.844) calc((282.9px - var(--gl) * 0.25) * 0.9795), rgb(0 0 0 / 0.926) calc((282.9px - var(--gl) * 0.1667) * 0.9795), rgb(0 0 0 / 0.980) calc((282.9px - var(--gl) * 0.08333) * 0.9795), rgb(0 0 0 / 1.000) calc((282.9px - var(--gl) * 0) * 0.9795)); --r: linear-gradient(270deg, rgb(0 0 0 / 0.000) 0px, rgb(0 0 0 / 0.020) 5.833px, rgb(0 0 0 / 0.074) 11.67px, rgb(0 0 0 / 0.156) 17.5px, rgb(0 0 0 / 0.259) 23.33px, rgb(0 0 0 / 0.376) 29.17px, rgb(0 0 0 / 0.500) 35px, rgb(0 0 0 / 0.624) 40.83px, rgb(0 0 0 / 0.741) 46.67px, rgb(0 0 0 / 0.844) 52.5px, rgb(0 0 0 / 0.926) 58.33px, rgb(0 0 0 / 0.980) 64.17px, rgb(0 0 0 / 1.000) 70px);
+    -webkit-mask: var(--g), var(--r); -webkit-mask-composite: source-in; mask: var(--g), var(--r); mask-composite: intersect; }   /* ガラスは帯の上の端から下の端まで（上下の縁に横の線を出さない）。右の端もページの地へ消す */
+  .hero__menu::after { content: ""; position: absolute; inset: 0 0 0 -200px; border: 1px solid var(--line); border-left: 0;
+    -webkit-mask: linear-gradient(101.62deg, rgb(0 0 0 / 0.000) calc((278.4px - var(--gl) * 1) * 0.9795), rgb(0 0 0 / 0.020) calc((278.4px - var(--gl) * 0.9167) * 0.9795), rgb(0 0 0 / 0.074) calc((278.4px - var(--gl) * 0.8333) * 0.9795), rgb(0 0 0 / 0.156) calc((278.4px - var(--gl) * 0.75) * 0.9795), rgb(0 0 0 / 0.259) calc((278.4px - var(--gl) * 0.6667) * 0.9795), rgb(0 0 0 / 0.376) calc((278.4px - var(--gl) * 0.5833) * 0.9795), rgb(0 0 0 / 0.500) calc((278.4px - var(--gl) * 0.5) * 0.9795), rgb(0 0 0 / 0.624) calc((278.4px - var(--gl) * 0.4167) * 0.9795), rgb(0 0 0 / 0.741) calc((278.4px - var(--gl) * 0.3333) * 0.9795), rgb(0 0 0 / 0.844) calc((278.4px - var(--gl) * 0.25) * 0.9795), rgb(0 0 0 / 0.926) calc((278.4px - var(--gl) * 0.1667) * 0.9795), rgb(0 0 0 / 0.980) calc((278.4px - var(--gl) * 0.08333) * 0.9795), rgb(0 0 0 / 1.000) calc((278.4px - var(--gl) * 0) * 0.9795)); mask: linear-gradient(101.62deg, rgb(0 0 0 / 0.000) calc((278.4px - var(--gl) * 1) * 0.9795), rgb(0 0 0 / 0.020) calc((278.4px - var(--gl) * 0.9167) * 0.9795), rgb(0 0 0 / 0.074) calc((278.4px - var(--gl) * 0.8333) * 0.9795), rgb(0 0 0 / 0.156) calc((278.4px - var(--gl) * 0.75) * 0.9795), rgb(0 0 0 / 0.259) calc((278.4px - var(--gl) * 0.6667) * 0.9795), rgb(0 0 0 / 0.376) calc((278.4px - var(--gl) * 0.5833) * 0.9795), rgb(0 0 0 / 0.500) calc((278.4px - var(--gl) * 0.5) * 0.9795), rgb(0 0 0 / 0.624) calc((278.4px - var(--gl) * 0.4167) * 0.9795), rgb(0 0 0 / 0.741) calc((278.4px - var(--gl) * 0.3333) * 0.9795), rgb(0 0 0 / 0.844) calc((278.4px - var(--gl) * 0.25) * 0.9795), rgb(0 0 0 / 0.926) calc((278.4px - var(--gl) * 0.1667) * 0.9795), rgb(0 0 0 / 0.980) calc((278.4px - var(--gl) * 0.08333) * 0.9795), rgb(0 0 0 / 1.000) calc((278.4px - var(--gl) * 0) * 0.9795)); }   /* 枠の線（上・下・右）。左へ行くほど消える */
+  .hero__menu li { border-bottom-color: transparent; border-image: linear-gradient(90deg, transparent 20px, rgba(243, 247, 253, .14) 110px) 1; }
+  .hero__menu a { padding-left: 80px; pointer-events: auto; text-shadow: 0 1px 2px rgba(3, 10, 28, .9), 0 0 8px rgba(3, 10, 28, .8); }
+}
 
 /* 5枚のタイル */
 .tiles { position: relative; z-index: 2; list-style: none; margin: -18px 0 0; padding: 0 0 0 4px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
@@ -431,14 +442,14 @@ html { overflow-x: hidden; }
   .hero { min-height: 300px; }
   .hero__lead { font-size: 34px; margin-bottom: 12px; }
   .hero__copy { padding-bottom: 30px; }
-  .hero__menu { margin-bottom: 58px; }   /* 下に、写真の切り替えの印（.hero__nav）を置く分をあける */
+  .hero__menu { margin-bottom: 58px; --mb: 58px; }   /* 下に、写真の切り替えの印（.hero__nav）を置く分をあける */
   .hero__menu a { padding-top: 2px; padding-bottom: 2px; font-size: 13px; }
 }
 /* トップの写真とコピーの重なり: 幅 961〜1100px は写真が低くなるので、コピーを小さくして下げる */
 @media (min-width: 961px) and (max-width: 1100px) {
   .hero__lead { font-size: 34px; margin-bottom: 12px; }
   .hero__copy { padding-bottom: 30px; }
-  .hero__menu { margin-bottom: 60px; }   /* 8:3 の帯は低いので、メニューを詰めて、下の写真の切り替えの列にかからないようにする */
+  .hero__menu { margin-bottom: 60px; --mb: 60px; }   /* 8:3 の帯は低いので、メニューを詰めて、下の写真の切り替えの列にかからないようにする */
   .hero__menu a { padding-top: 1px; padding-bottom: 1px; font-size: 13px; }
 }
 
