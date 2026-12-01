@@ -38,7 +38,7 @@ img { max-width: 100%; height: auto; vertical-align: middle; }
 .hd { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px 0 25px; z-index: 2; }   /* 下の余白は、英語の所属名の下に置く「動きを止める」ボタンの分 */
 .hd__torch { position: absolute; right: 70px; top: -88px; width: 360px; pointer-events: none; z-index: -1; }
 .hd__name { display: flex; align-items: center; gap: 20px; text-decoration: none; }
-.hd__logo { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px dashed rgba(243,247,253,.5); border-radius: 50%; font-size: 10px; color: var(--sub); }
+.hd__logo { flex: none; width: 46px; height: auto; }   /* 大阪大学の学章（登録商標。大学の公式サイトの白いマークのまま。色や形は変えない） */
 .hd__univ { line-height: 1.2; font-weight: 700; font-size: 18px; letter-spacing: .04em; }
 .hd__univ small { display: block; font-size: 8.5px; font-weight: 700; letter-spacing: .02em; }
 .hd__inst { line-height: 1.45; font-size: 14.5px; padding-left: 20px; border-left: 1px solid rgba(243,247,253,.4); }
@@ -190,7 +190,8 @@ img { max-width: 100%; height: auto; vertical-align: middle; }
   .page { padding: 0 12px; }
   .beam { display: none; }
   .hd__torch { right: -100px; top: -60px; width: 280px; opacity: .7; }
-  .hd__logo, .hd__sub { display: none; }
+  .hd__logo { width: 24px; }
+  .hd__sub { display: none; }
   .hd__name { flex-wrap: wrap; gap: 0 10px; }
   .hd__univ, .hd__inst { font-size: 13px; line-height: 1.5; font-weight: 700; letter-spacing: .04em; }
   .hd__univ small, .hd__inst small { display: none; }
