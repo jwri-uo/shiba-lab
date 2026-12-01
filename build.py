@@ -387,8 +387,12 @@ def top_html(items):
             # PC では、ぼかした背景（背景を作る.py の決まり事で作ったもの）を写真にぴったり重ねる。そのための写真の縦横比と見せる位置
             size = media_size(path)
             px, py = (int(v) / 100 for v in re.findall(r'\d+', opt['pos'])) if opt['pos'] else (.5, .5)
-            fit = f'; --ar: {size[0] / size[1]:.4f}; --bx: {px:g}; --by: {py:g}' if size else ''
-            fig += f' style="background-image: url({opt["bg"]}){fit}"'
+            fit = [f'--ar: {size[0] / size[1]:.4f}', f'--bx: {px:g}', f'--by: {py:g}'] if size else []
+            if i == 0:   # 1つ目の背景だけすぐ読む（ほかは fx.js が、PC の幅のときだけ data-bg を読む）
+                fit.insert(0, f'background-image: url({opt["bg"]})')
+            else:
+                fig += f' data-bg="{opt["bg"]}"'
+            fig += f' style="{"; ".join(fit)}"' if fit else ''
         if opt['sec']:
             fig += f' data-sec="{opt["sec"]}"'
         style = '; '.join(x for x in (f'--pos: {opt["pos"]}' if opt['pos'] else '', f'--sp: {opt["sp"]}' if opt['sp'] else '') if x)

@@ -166,8 +166,17 @@
       play.setAttribute('aria-label', t); play.title = t;
       play.firstChild.className = 'fa ' + (stopped ? 'fa-play' : 'fa-pause');
     };
+    // 写真の後ろの背景（data-bg）は、その写真と一緒に読む。PC の幅でしか見えないので、スマホでは読まない
+    var pc = window.matchMedia ? window.matchMedia('(min-width: 961px)') : { matches: true }, bgs = [];
+    var bg = function (k) {
+      var u = heroSlides[k].getAttribute('data-bg');
+      if (!u || !pc.matches) return null;
+      if (!bgs[k]) { bgs[k] = new Image(); bgs[k].src = u; heroSlides[k].style.backgroundImage = 'url("' + u + '")'; }
+      return bgs[k];
+    };
     var img = function (k) {   // k 枚目の写真（動画）を、まだ読んでいなければ読み始める
       var im = heroSlides[k].querySelector('img, video');
+      bg(k);
       if (im && im.hasAttribute('data-src') && !im.getAttribute('src')) {
         if (im.tagName === 'VIDEO') im.preload = 'auto';
         im.src = im.getAttribute('data-src');
@@ -176,7 +185,8 @@
     };
     var isVideo = function (k) { var m = heroSlides[k].querySelector('img, video'); return !!m && m.tagName === 'VIDEO'; };
     var ready = function (m) { return !m || (m.tagName === 'VIDEO' ? m.readyState >= 2 : m.complete && !!m.getAttribute('src')); };
-    var preloadAll = function () { for (var j = 0; j < n; j++) if (!isVideo(j)) img(j); };   // 動画は重いので、先には読まない
+    var preloadAll = function () { for (var j = 0; j < n; j++) if (isVideo(j)) bg(j); else img(j); };   // 動画は重いので、先には読まない
+    if (pc.addEventListener) pc.addEventListener('change', function () { for (var j = 0; j < n; j++) { var m = heroSlides[j].querySelector('img, video'); if (m && m.getAttribute('src')) bg(j); } });   // 窓を広げたとき
     var mark = function () {
       for (var j = 0; j < n; j++) {
         heroSlides[j].classList.toggle('is-on', j === cur);
@@ -191,12 +201,13 @@
       clearTimeout(timer); timer = 0;
       if (!stopped && !document.hidden) timer = setTimeout(function () { go(cur + 1); }, (parseFloat(heroSlides[cur].getAttribute('data-sec')) || 6) * 1000);
     };
-    var go = function (k) {   // 写真が届いてから替える（届く前に替えると、一瞬なにも写らない）
+    var go = function (k) {   // 写真と背景が届いてから替える（届く前に替えると、一瞬なにも写らない）
       k = (k % n + n) % n; want = k;
-      var im = img(k);
-      var swap = function () { if (want !== k) return; cur = k; mark(); img((k + 1) % n); schedule(); };
-      if (ready(im)) swap();
-      else { im.addEventListener(im.tagName === 'VIDEO' ? 'loadeddata' : 'load', swap, { once: true }); im.addEventListener('error', swap, { once: true }); }
+      var im = img(k), b = bg(k), left = 1;
+      var done = function () { if (--left || want !== k) return; cur = k; mark(); img((k + 1) % n); schedule(); };
+      if (!ready(im)) { left++; im.addEventListener(im.tagName === 'VIDEO' ? 'loadeddata' : 'load', done, { once: true }); im.addEventListener('error', done, { once: true }); }
+      if (b && !b.complete) { left++; b.addEventListener('load', done, { once: true }); b.addEventListener('error', done, { once: true }); }
+      done();
     };
     Array.prototype.forEach.call(dots, function (d, k) { d.addEventListener('click', function () { go(k); }); });
     play.addEventListener('click', function () {   // ⏸ ですぐ止め、▶ ですぐ次の写真へ進めて、そこから6秒ごとに替える
