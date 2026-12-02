@@ -590,7 +590,10 @@ html { overflow-x: hidden; }
 .news__date { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 .6em !important; font-family: var(--en); font-size: 16px; font-weight: 600; letter-spacing: .06em; }
 .doc h2.news__title { margin-top: 0; font-size: 20px; font-style: normal; letter-spacing: .02em; line-height: 1.65; }
 .doc h2 small { margin-left: 8px; font-size: 13px; font-style: normal; font-weight: 400; color: var(--sub); }
-.news__nav { display: flex; justify-content: space-between; gap: 10px; margin: 1.6em 0 0 !important; font-size: 13.5px; }
+.news__nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin: 1.6em 0 0 !important; font-size: 13.5px; }
+.news__nav > :first-child { margin-right: auto; }   /* 1行のときは space-between と同じ並び。入らずに折り返したときも、前は左・次は右に寄せる */
+.news__nav > :nth-child(2) { margin: 0 auto; }
+.news__nav > :last-child { margin-left: auto; }
 .news__nav a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; border: 1px solid rgba(109,182,255,.5); color: #e9f0fb; text-decoration: none; }
 .news__nav a:hover { border-color: #cfe6ff; background: rgba(47,127,232,.35); color: #fff; }
 .newslist > li { content-visibility: auto; contain-intrinsic-size: auto 113px; }   /* 画面の外の行は配置の計算を後回しにする（460本の一覧が重いため） */
@@ -603,7 +606,14 @@ html { overflow-x: hidden; }
   .newslist a { grid-template-columns: 1fr; padding: 9px 4px; }
   .doc h2.news__title { font-size: 17px; }
   .news__nav { gap: 6px; }
-  .news__nav a { padding: 6px 10px; gap: 6px; white-space: nowrap; }
+  .news__nav a { padding: 6px 10px; gap: 6px; }
+}
+/* 研究テーマのページの「前のテーマ・研究内容へ・次のテーマ」は題名が長く、幅 600px 未満では1行に入らない（画面の右で切れていた）ので、3段に重ねる。
+   お知らせの記事の「新しい記事・一覧へ・古い記事」は短いので1行のまま。テーマのページはリンク先（theme-○○.html と research.html）で見分ける */
+@media (max-width: 599px) {
+  .news__nav > a[href^="theme-"], .news__nav > a[href="research.html"] { flex: 1 1 100%; }
+  .news__nav > a[href="research.html"] { justify-content: center; }
+  .news__nav > a[href^="theme-"]:last-child { justify-content: flex-end; }
 }
 @media (max-width: 359px) { .news__nav a { padding: 6px 8px; gap: 4px; font-size: 12.5px; } }
 
@@ -665,6 +675,9 @@ html { overflow-x: hidden; }
 .gn .is-current a:focus-visible { outline-color: #fff; outline-offset: -4px; }
 .tiles li:has(> a:focus-visible) { padding: 3px; margin: -2px; background: #fff; }
 .tiles a:focus-visible img { transform: scale(1.05); }
+/* 写真だけを包むリンク（写真館・メンバー紹介・発表実績・OB）は、リンクが行の中の扱いで中の写真だけが箱なので、リンクの枠が描かれない。枠は写真のまわりに出す */
+.pics a:focus-visible > img, .doc--member td a:focus-visible > img, .doc--presentations td a:focus-visible > img, .doc--ob td a:focus-visible > img { outline: 2px solid var(--memorial-hi); outline-offset: 2px; }
+.pics .is-pair > a:focus-visible { outline: none; }   /* 2枚組の写真はリンクも箱で、枠が写真の枠と重なるので、写真の枠だけにする（角の形をほかの写真とそろえる） */
 .news__more:has(> a:focus-visible) { background: #fff; }
 .news__more a:focus-visible { background: #fff; color: var(--midnight); }
 .skip { position: absolute; z-index: 60; left: 12px; top: -60px; padding: 6px 14px; background: #fff; color: var(--midnight); font-weight: 700; text-decoration: none; }

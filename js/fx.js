@@ -141,6 +141,7 @@
     else anchor.parentNode.insertBefore(lg, anchor);
   }
   /* ---- 0) トップの写真: 6秒ごとに次へ（figure に data-sec があればその秒数）。動画（video）も置ける。2枚目以降の写真はページを読み終えてから読み、動画は1つ前の写真を出したときに読む。
+     動画が届かないとき（4秒待っても）は、自動の切り替えではその1枚を飛ばす。
      自動の切り替えは、印の左の ⏸ ボタンで止める（押した状態は覚える）。ヘッダーの「動きを止める」では止めない（先生の希望）。
      端末が「動きを減らす」設定のときは初めから止めておき、▶ で動かせる。止めている間は、押した写真だけをその場で読む ---- */
   var reduced = function () { return !!(reduceMq && reduceMq.matches); };
@@ -199,14 +200,33 @@
     };
     var schedule = function () {
       clearTimeout(timer); timer = 0;
-      if (!stopped && !document.hidden) timer = setTimeout(function () { go(cur + 1); }, (parseFloat(heroSlides[cur].getAttribute('data-sec')) || 6) * 1000);
+      if (!stopped && !document.hidden) timer = setTimeout(function () { go(cur + 1, true); }, (parseFloat(heroSlides[cur].getAttribute('data-sec')) || 6) * 1000);
     };
-    var go = function (k) {   // 写真と背景が届いてから替える（届く前に替えると、一瞬なにも写らない）
-      k = (k % n + n) % n; want = k;
-      var im = img(k), b = bg(k), left = 1;
-      var done = function () { if (--left || want !== k) return; cur = k; mark(); img((k + 1) % n); schedule(); };
-      if (!ready(im)) { left++; im.addEventListener(im.tagName === 'VIDEO' ? 'loadeddata' : 'load', done, { once: true }); im.addEventListener('error', done, { once: true }); }
+    // 届くのを待つのは、動画は4秒・写真は10秒まで。回線が途中で止まったときや、iPhone の省電力モードなどで動画を読まないときも、切り替えを止めない
+    var WAIT_VIDEO = 4000, WAIT_IMG = 10000, seq = 0;
+    var go = function (k, auto, hops) {   // 写真と背景が届いてから替える（届く前に替えると、一瞬なにも写らない）。auto = 自動で進むとき
+      k = (k % n + n) % n; want = k; hops = hops || 0;
+      clearTimeout(timer); timer = 0;   // 待っている間に、自動の切り替えが割り込まないように（替えたあとで schedule が数え直す）
+      var my = ++seq, im = img(k), b = bg(k), left = 1, limit = 0;
+      var video = !!im && im.tagName === 'VIDEO', loadEv = video ? 'loadeddata' : 'load';
+      var finish = function () {
+        clearTimeout(limit);   // 届かなかったものの待ちを残さない（開いたままのページで、回るたびに増えないように）
+        if (im) { im.removeEventListener(loadEv, done); im.removeEventListener('error', done); }
+        if (b) { b.removeEventListener('load', done); b.removeEventListener('error', done); }
+        if (my !== seq) return;   // 待っている間に別の写真が選ばれた（または、もう替えた）
+        seq++;
+        // 自動のときは、届かなかった動画を飛ばして次へ。印で選んだときは、そのまま出す（PC では後ろの背景に同じ絵が見える）
+        if (auto && video && !ready(im) && hops < n - 1) { go(k + 1, true, hops + 1); return; }
+        cur = k; mark(); img((k + 1) % n); schedule();
+      };
+      var done = function () { if (--left === 0) finish(); };
+      if (!ready(im) && !(video && im.error)) {   // 読めなかった動画（error）は待たない
+        left++; im.addEventListener(loadEv, done, { once: true }); im.addEventListener('error', done, { once: true });
+        // iPhone の Safari などは、再生を始めるまで動画を読まない。音を消した動画なので、見せる前から流して読ませる（見せるときに mark が頭へ戻す）
+        if (video && !reduced()) { var pr = im.play(); if (pr && pr.catch) pr.catch(function () {}); }
+      }
       if (b && !b.complete) { left++; b.addEventListener('load', done, { once: true }); b.addEventListener('error', done, { once: true }); }
+      if (left > 1) limit = setTimeout(finish, video && !ready(im) ? WAIT_VIDEO : WAIT_IMG);
       done();
     };
     Array.prototype.forEach.call(dots, function (d, k) { d.addEventListener('click', function () { go(k); }); });
@@ -216,7 +236,7 @@
       playLabel();
       if (stopped) { schedule(); return; }
       preloadAll();
-      go(cur + 1);
+      go(cur + 1, true);
     });
     nav.addEventListener('keydown', function (e) {   // 印を選んでいるときは ← → で前後へ
       var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
