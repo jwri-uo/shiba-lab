@@ -10,8 +10,8 @@ on:
     branches: [main]
     paths:
       - '*.html'                       # ページやお知らせ
-      - 'img/**'                       # 写真（お知らせの小さな画像の元）
-      - '_frame/**'                    # 共通の枠（frame.html）とメニューの定義（menu.txt）
+      - 'img/**'                       # 写真（お知らせの小さな画像の元と、トップの写真と動画）
+      - '_frame/**'                    # 共通の枠（frame.html）、メニューの定義（menu.txt）、トップの写真の並び（top.txt）
       - 'build.py'
       - '.github/workflows/build.yml'
   workflow_dispatch:                   # 手動でも動かせる（push が断られて赤くなったときなど）

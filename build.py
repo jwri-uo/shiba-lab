@@ -20,17 +20,20 @@ push すると GitHub が自動で --apply を実行するので、ふだんは�
   <!-- 自動:関連 言葉|言葉 --> 研究テーマのページの、関連するページとお知らせ（題名にその言葉を含むもの。言葉は | で区切り、記号もそのままの文字として探す）
 
 お知らせは news-〜.html という名前のページ全部（〜は半角の小文字・数字・ハイフン）。日付・分類・題名は、そのページの中から読む。
+お知らせの形（news__date・news__title）なのに名前が決まりに合わないページ（news20261202.html など）は、直す所として出す。
 一覧とトップの小さな画像（img/ns-〜.jpg、img/nt-〜.jpg）は、記事の最初の写真から自動で作る。写真が替われば作り直し、
 使われなくなったものは消す。この2つの頭の文字（ns-、nt-）は、ほかの画像の名前に使わない。
+お知らせの本文の写真と、top.txt の写真や動画の場所は、\\ で区切っても / と同じに読む（公開先の GitHub は / しか区切りと読まない）。
 
 終了コード（GitHub の Actions はこれを見て、反映するかと、赤い印にするかを決める）:
   0  問題なし
   2  直す必要のある所があった。ファイル名と直し方を出す。そのページは前のままにし、ほかは作り直す。
      お知らせに問題があるあいだは、記事が一覧から消えないように、お知らせの一覧・新着・前後の記事・関連も前のままにする
-     _frame/top.txt に問題があるあいだは、トップの写真の帯を前のままにする
-  1  枠（_frame/frame.html）やメニュー（_frame/menu.txt）の問題。全ページに響くので、何も書かずに止まる
+     お知らせの本文の写真が見つからないとき（名前の打ち間違い、大文字と小文字の違い、入れ忘れ）だけは、記事を作り直して一覧にも入れ、写真の名前を出す
+     _frame/top.txt に問題があるあいだ（無い・壊れた写真や動画を含む）は、トップの写真の帯を前のままにする
+  1  枠（_frame/frame.html）やメニュー（_frame/menu.txt）の問題か、思わぬエラー。何も書かずに止まる（思わぬエラーは、そのとき読んでいたファイルを出す）
 """
-import datetime, hashlib, html, io, os, re, subprocess, sys, unicodedata, urllib.parse
+import datetime, hashlib, html, io, os, re, subprocess, sys, traceback, unicodedata, urllib.parse
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 os.chdir(ROOT)
@@ -58,6 +61,8 @@ PLACEHOLDERS = ('{{題名}}', '{{自動の行}}', '{{このページだけの行
 
 NEWS_NAME = re.compile(r'news-[0-9a-z]+(?:-[0-9a-z]+)*\.html')             # お知らせのファイル名の決まり
 LOOKS_NEWS = re.compile(r'(?i)news[-_ 　]')                             # お知らせのつもりらしい名前
+NEWS_FORM = re.compile(r'\bnews__(?:date|title)\b')                         # お知らせの形のページ（日付か題名の行がある）
+IMG_SRC = re.compile(r'<img\b[^>]*?(?<![\w-])src\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'>]+))', re.I)   # 本文の写真の場所
 THUMB_NAME = re.compile(r'n[st]-[^/\\]+\.jpg')                             # 自動で作る小さな画像の名前
 DATE_RX = re.compile(r'<p\b[^>]*\bclass\s*=\s*["\']?[^"\'>]*?\bnews__date\b[^>]*>(?:\s|&nbsp;|<(?!/p\b)[^>]*>)*'
                      r'(\d{4})\s*[.．/／\-－年]\s*(\d{1,2})\s*[.．/／\-－月]\s*(\d{1,2})', re.I)
@@ -71,11 +76,15 @@ AUTO_LINE = re.compile(r'\s*(?:</|<(?:li|ul|h2|nav|aside|details|summary|section
 AUTO_RX = re.compile(r'<meta\b[^>]*\b(?:name\s*=\s*["\']?(?:description|robots|twitter:[\w:]*)|property\s*=\s*["\']?og:)|<base\b', re.I)   # 自動で付け直す行
 DROP_HEAD = re.compile(r'<meta\s+(?:charset|name=["\']?(?:generator|viewport)\b|http-equiv=["\']?content-type)', re.I)   # 枠にある行や、ホームページ・ビルダーが足すことのある行は捨てる
 
+ASK = '分からなければ向井に知らせてください。'   # 直し方の表示の最後に付ける連絡先
+
 PROBLEMS = []        # (ファイル, 何が起きたか, どう直すか)
 WARNINGS = []        # (ファイル, 何が起きたか)
 LISTING = {}         # フォルダ → その中のファイル名（大文字と小文字を区別して確かめるため）
 THUMBS = {}          # (記事, 頭の文字) → 小さな画像の名前
 DROPPED = {}         # <head> の印より上にあって枠に無かったので消した行 → そのページ
+NO_PICTURE = set()   # 本文の写真が見つからない、という問題の (ファイル, 何が起きたか)。この問題だけなら、記事は作り直して一覧に入れる
+NOW = ''             # 読んでいるファイル（思わぬエラーで止まったときに出す）
 
 
 class Stop(Exception):
@@ -100,18 +109,29 @@ def warn(f, what):
 
 
 def exists(path):
-    """ファイルがあるか。Windows でも大文字と小文字を区別する（公開先の GitHub は区別するため）"""
+    """ファイルがあるか。Windows でも大文字と小文字を区別する（公開先の GitHub は区別するため。IMG/ と img/ のようなフォルダの名前も）"""
     d, b = os.path.split(path)
     d = d or '.'
     if d not in LISTING:
-        LISTING[d] = set(os.listdir(d)) if os.path.isdir(d) else set()
+        LISTING[d] = set(os.listdir(d)) if os.path.isdir(d) and folder_ok(d) else set()
     return b in LISTING[d] and os.path.isfile(path)
+
+
+def folder_ok(d):
+    """フォルダの名前が、大文字と小文字まで合っているか（上のフォルダから順に確かめる）"""
+    up, name = os.path.split(d)
+    if name in ('', '.', '..'):
+        return True
+    up = up or '.'
+    if up not in LISTING:
+        LISTING[up] = set(os.listdir(up)) if os.path.isdir(up) and folder_ok(up) else set()
+    return name in LISTING[up]
 
 
 def in_git(path):
     """手元に無くても、リポジトリには入っているか（Actions では files/ を取ってこないため）"""
     try:
-        r = subprocess.run(['git', 'ls-tree', '--name-only', 'HEAD', '--', path], capture_output=True, text=True, encoding='utf-8')
+        r = subprocess.run(['git', '-c', 'core.quotepath=false', 'ls-tree', '--name-only', 'HEAD', '--', path], capture_output=True, text=True, encoding='utf-8')   # 日本語の名前も、そのままの字で返させる
         return r.returncode == 0 and r.stdout.strip() == path
     except OSError:
         return False
@@ -304,12 +324,16 @@ def read_top():
         if len(p) < 2 or not p[0] or not p[1]:
             problem(TOP_FILE, f'{no} 行目が読めません:「{line}」。', how)
             return None
-        path = p[0]
+        path = p[0].replace('\\', '/')   # img\top-12.jpg も img/top-12.jpg と読む（手元の Windows では通っても、GitHub では見つからないため）
         if not path.lower().endswith(TOP_PICTURE + TOP_VIDEO):
             problem(TOP_FILE, f'{no} 行目の「{path}」は、写真（.jpg .png .webp .gif）か動画（.mp4 .webm）のファイルではありません。', how)
             return None
         if not exists(path) and not in_git(path):
             problem(TOP_FILE, f'{no} 行目のファイル「{path}」がありません。', 'img フォルダに入れたか、名前の打ち間違い（大文字と小文字も区別されます）がないか確かめてください。')
+            return None
+        why = broken(path)
+        if why:
+            problem(TOP_FILE, f'{no} 行目の「{path}」は、{why}。', '写真や動画をもう一度書き出して、同じ名前で img フォルダに入れ直してください。')
             return None
         opt = {'pos': '', 'sp': '', 'sec': '', 'bg': '', 'whole': False}
         for o in p[2:]:
@@ -327,6 +351,13 @@ def read_top():
                 if not exists(bg) and not in_git(bg):
                     problem(TOP_FILE, f'{no} 行目は「メニューの左」ですが、ぼかした背景「{bg}」がありません。', '8:3 で作った写真なら「メニューの左」と「全体」を消します（ぼかした背景は、つないだ画像や前からある集合写真のためのものです）。')
                     return None
+                why = broken(bg)
+                if why:
+                    problem(TOP_FILE, f'{no} 行目の、ぼかした背景「{bg}」は、{why}。', '_guide の 背景を作る.py で背景を作り直して、img フォルダに入れ直してください。')
+                    return None
+                if exists(path) and not media_size(path):   # 縦横が分からないと、背景を写真に重ねる位置が決まらない
+                    problem(TOP_FILE, f'{no} 行目は「メニューの左」ですが、「{path}」の縦横の大きさが読めません。', '写真は JPEG・PNG・WebP、動画は MP4 で書き出し直してください（8:3 で作ったものなら「メニューの左」と「全体」を消します）。')
+                    return None
                 opt['bg'] = bg
                 continue
             if o == '全体':   # 「メニューの左」の範囲に、写真の全部を入れる（横に長い集合写真など。上下はぼかした背景）
@@ -342,17 +373,51 @@ def read_top():
     return top_html(items)
 
 
+def broken(path):
+    """写真や動画のファイルが壊れていれば、そのわけを返す。手元に無いファイル（Actions では取ってこない files/ など）は確かめない"""
+    if not exists(path):
+        return None
+    if os.path.getsize(path) == 0:
+        return '中身が空のファイルです'
+    if path.lower().endswith(TOP_PICTURE):
+        try:
+            with Image.open(path) as im:
+                im.load()   # 最後まで読んでみる（途中で切れた写真は、ここで分かる）
+        except Exception:
+            return '写真として開けません（壊れているか、途中で切れています）'
+    return None
+
+
 def media_size(path):
-    """写真（JPEG・PNG・GIF）か動画（MP4）の縦横の画素。読めなければ None"""
+    """写真（JPEG・PNG・GIF・WebP）か動画（MP4）の縦横の画素。読めなければ None（縦か横が 0 のときも）"""
     try:
         with open(path, 'rb') as f:
             b = f.read(4 << 20)
+            tail = b''
+            if len(b) == 4 << 20 and b'tkhd' not in b:   # 目次（moov）が後ろにある MP4 は、最後の 4MB も見る
+                f.seek(-(4 << 20), os.SEEK_END)
+                tail = f.read()
     except OSError:
         return None
+
+    def ok(w, h):
+        return (w, h) if w > 0 and h > 0 else None
+
     if b[:8] == b'\x89PNG\r\n\x1a\n':
-        return int.from_bytes(b[16:20], 'big'), int.from_bytes(b[20:24], 'big')
+        return ok(int.from_bytes(b[16:20], 'big'), int.from_bytes(b[20:24], 'big'))
     if b[:6] in (b'GIF87a', b'GIF89a'):
-        return int.from_bytes(b[6:8], 'little'), int.from_bytes(b[8:10], 'little')
+        return ok(int.from_bytes(b[6:8], 'little'), int.from_bytes(b[8:10], 'little'))
+    if b[:4] == b'RIFF' and b[8:12] == b'WEBP':   # WebP: 中の種類（VP8X・VP8L・VP8）ごとに、縦横の書き方が違う
+        if len(b) < 30:
+            return None
+        if b[12:16] == b'VP8X':
+            return ok(int.from_bytes(b[24:27], 'little') + 1, int.from_bytes(b[27:30], 'little') + 1)
+        if b[12:16] == b'VP8L' and b[20] == 0x2F:
+            v = int.from_bytes(b[21:25], 'little')
+            return ok((v & 0x3FFF) + 1, (v >> 14 & 0x3FFF) + 1)
+        if b[12:16] == b'VP8 ' and b[23:26] == b'\x9d\x01\x2a':
+            return ok(int.from_bytes(b[26:28], 'little') & 0x3FFF, int.from_bytes(b[28:30], 'little') & 0x3FFF)
+        return None
     if b[:2] == b'\xff\xd8':   # JPEG: SOF の印を探す
         i = 2
         while i + 9 < len(b):
@@ -361,19 +426,21 @@ def media_size(path):
                 continue
             m = b[i + 1]
             if m in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
-                return int.from_bytes(b[i + 7:i + 9], 'big'), int.from_bytes(b[i + 5:i + 7], 'big')
+                return ok(int.from_bytes(b[i + 7:i + 9], 'big'), int.from_bytes(b[i + 5:i + 7], 'big'))
             if m in (0xD8, 0x01) or 0xD0 <= m <= 0xD7:
                 i += 2
                 continue
             i += 2 + int.from_bytes(b[i + 2:i + 4], 'big')
         return None
-    j = b.find(b'tkhd')   # MP4: 映像のトラックの tkhd の最後の8バイトが、幅と高さ（16.16 の固定小数点）
-    while j > 0:
-        size = int.from_bytes(b[j - 4:j], 'big')
-        w, h = int.from_bytes(b[j - 4 + size - 8:j - 4 + size - 4], 'big') >> 16, int.from_bytes(b[j - 4 + size - 4:j - 4 + size], 'big') >> 16
-        if w and h:
-            return w, h
-        j = b.find(b'tkhd', j + 4)
+    for part in (b, tail):   # MP4: 映像のトラックの tkhd の最後の8バイトが、幅と高さ（16.16 の固定小数点）
+        j = part.find(b'tkhd')
+        while j >= 4:
+            size = int.from_bytes(part[j - 4:j], 'big')
+            if size in (92, 104) and j - 4 + size <= len(part):   # tkhd の箱の大きさは決まっている（92 か 104）。途中で切れていない箱だけ読む
+                w, h = int.from_bytes(part[j - 4 + size - 8:j - 4 + size - 4], 'big') >> 16, int.from_bytes(part[j - 4 + size - 4:j - 4 + size], 'big') >> 16
+                if w and h:
+                    return w, h
+            j = part.find(b'tkhd', j + 4)
     return None
 
 
@@ -411,18 +478,42 @@ def top_html(items):
 
 # ---- お知らせ
 
+def local_path(m):
+    """本文の <img src="…"> の場所を、サイトの中のファイルの名前にする（\\ は / と読む）。ほかのサイトの写真などは None"""
+    p = urllib.parse.unquote(html.unescape(next(g for g in m.groups() if g is not None).strip())).replace('\\', '/')
+    p = re.split(r'[?#]', p, maxsplit=1)[0]
+    if not p or p.startswith('/') or re.match(r'[A-Za-z][A-Za-z0-9+.-]*:', p):
+        return None
+    return p[2:] if p.startswith('./') else p
+
+
+def check_pictures(f, text):
+    """本文の写真が全部あるかを、大文字と小文字も区別して確かめる。無ければ直す所として出す（記事は作り直して一覧にも入れる）"""
+    for m in IMG_SRC.finditer(text):
+        path = local_path(m)
+        if path is None or exists(path) or in_git(path):
+            continue
+        d, b = os.path.split(path)
+        near = [x for x in sorted(LISTING.get(d or '.', ())) if x.lower() == b.lower()]
+        up, name = os.path.split(d)
+        folder = [x for x in sorted(LISTING.get(up or '.', ())) if x.lower() == name.lower()] if d and not folder_ok(d) else []   # IMG/ と img/ のような、フォルダの名前の違い
+        what = f'本文の写真「{path}」が見つかりません（このままでは、サイトでこの写真が出ません）。'
+        problem(f, what, f'{d or "いちばん上の"} フォルダには「{near[0]}」があります。src の名前を、大文字と小文字まで同じに書いてください。' if near
+                else f'フォルダの名前は「{name}」ではなく「{folder[0]}」です。src のフォルダの名前を、大文字と小文字まで同じに書いてください。' if folder
+                else '写真を img フォルダに入れたか、名前の打ち間違い（大文字と小文字も区別されます）がないか確かめてください。')
+        NO_PICTURE.add((f, what))
+
+
 def first_picture(f, seg):
-    """記事の本文から、小さな画像の元にする写真を選ぶ。img/ の中の、小さすぎない最初の写真"""
-    for m in re.finditer(r'<img\b[^>]*?\bsrc\s*=\s*["\']?([^"\'\s>]+)', seg, re.I):
-        path = urllib.parse.unquote(m.group(1))
-        path = path[2:] if path.startswith('./') else path
-        if not path.startswith('img/'):
+    """記事の本文から、小さな画像の元にする写真を選ぶ。img/ の中の、小さすぎない最初の写真（見つからない写真は check_pictures が知らせる）"""
+    for m in IMG_SRC.finditer(seg):
+        path = local_path(m)
+        if not path or not path.startswith('img/'):
             continue
         w = re.search(r'\bwidth\s*=\s*["\']?(\d+)', m.group(0), re.I)
         if w and int(w.group(1)) < 64:
             continue
         if not exists(path):
-            warn(f, f'本文の写真 {path} が見つかりません。')
             continue
         try:
             with Image.open(path) as im:
@@ -437,9 +528,18 @@ def first_picture(f, seg):
 
 def read_news(pages):
     """news-〜.html を全部読んで、新しい順に並べる。戻り値は (記事の並び, 問題のあった記事の名前)"""
+    global NOW
     out, bad = [], set()
     for f in pages:
-        if f.startswith(SKIP) or not LOOKS_NEWS.match(f):
+        NOW = f
+        if f.startswith(SKIP):
+            continue
+        if not LOOKS_NEWS.match(f):
+            s = read(f)
+            if s is not None and NEWS_FORM.search(masked(s)):   # news20261202.html のような名前の打ち間違いで、一覧に入らないお知らせ
+                problem(f, 'お知らせの形のページですが、名前が news-〜.html の決まりに合わないので、お知らせの一覧に入りません。',
+                        'news-20261202.html のように、news の後ろに半角のハイフン「-」を入れた名前に付け直してください（ハイフンの後ろは半角の小文字と数字）。')
+                bad.add(f)
             continue
         if not NEWS_NAME.fullmatch(f):
             problem(f, 'お知らせのファイル名に、使えない文字（大文字・空白・日本語・「コピー」など）があります。',
@@ -475,7 +575,12 @@ def read_news(pages):
             bad.add(f)
             continue
         mm = find_main(sc)
-        main_text = sc[mm[0].end():mm[1].start()] if mm else sc   # 頭の説明文の行には古い文が残っていることがあるので、本文だけを見る
+        if not mm:   # 本文の範囲が分からないと、見本の文を頭の説明文の中に見つけてしまい、違う原因を出すことになる
+            problem(f, '<main> と </main> が1組になっていません（どちらかの行を消したか、2組以上あります）。',
+                    'hinagata-news.html と見比べて、<main> の行と </main> の行を1つずつにしてください。本文は、この2行の間に書きます。')
+            bad.add(f)
+            continue
+        main_text = sc[mm[0].end():mm[1].start()]   # 頭の説明文の行には古い文が残っていることがあるので、本文だけを見る
         left = [w for w in TEMPLATE_WORDS if w in main_text]
         if left:
             problem(f, f'ひな形の見本（「{left[0]}」など）が残っています。', '日付・題名・本文を書き換えてください。写真を使うときは src を自分の写真に、alt="写真の説明" を写真の説明に書き換え、使わないときは見本の写真の行を消してください。')
@@ -493,6 +598,7 @@ def read_news(pages):
         raw = join_lines(t.group(1).strip())
         if re.search('[⺀-⿟]', raw):
             warn(f, '題名に部首の字（⻄、⽀ など）が混ざっています。ふつうの字（西、支）に直すと、検索や関連の一覧で見つかりやすくなります。')
+        check_pictures(f, main_text)
         end = sc.find('<p class="doc__src">', t.end())
         out.append({'file': f, 'key': f[5:-5], 'date': date, 'title': raw if '<' not in raw else text_of(raw),
                     'plain': plain(raw), 'cats': cats, 'first': first_picture(f, sc[t.end():end if end > 0 else len(sc)])})
@@ -503,6 +609,7 @@ def read_news(pages):
         if k in seen:
             warn(n['file'], f'{seen[k]} と日付も題名も同じです。同じ記事が2つ載っていないか確かめてください。')
         seen.setdefault(k, n['file'])
+    NOW = ''
     return out, bad
 
 
@@ -795,7 +902,7 @@ def step_summary():
 
 
 def main():
-    global BAR, GROUPS, Image, ImageOps
+    global BAR, GROUPS, Image, ImageOps, NOW
     names = sorted(f for f in os.listdir('.') if os.path.isfile(f))
     for f in names:
         if re.search(r'\.html?$', f, re.I) and not f.endswith('.html'):
@@ -824,12 +931,18 @@ def main():
     frozen = bool(bad)
     spots = read_spots()
     related_cache = {}
+    try:
+        top = read_top()
+    except Exception as e:   # 思わぬエラーでも全体は止めず、トップの写真の帯だけ前のままにする
+        problem(TOP_FILE, f'読んでいる途中で止まりました（{type(e).__name__}: {e}）。', 'top.txt で直した行と、そこに書いた写真や動画を確かめてください。' + ASK)
+        top = None
     ctx = {'frame': frame, 'frame_head': frame_head, 'news': news, 'by_file': by_file, 'frozen': frozen,
-           'top_list': '      ' + top_list_html(), 'top': read_top(),
+           'top_list': '      ' + top_list_html(), 'top': top,
            'latest': '' if frozen else latest_html(news), 'list': '' if frozen else list_html(news),
            'related': lambda w: related_cache.setdefault(w, related_html(news, spots, w))}
     pending, final = {}, {}
     for f in pages:
+        NOW = f
         raw = open(f, 'rb').read()
         s = read(f)
         if s is None:
@@ -841,12 +954,10 @@ def main():
         if not find_main(s) and 'class="hd"' not in s:
             warn(f, '共通の枠を使っていないページなので、作り直しません。')
             continue
-        if not NEWS_NAME.fullmatch(f) and not f.startswith(SKIP) and re.search(r'\bnews__(?:date|title)\b', masked(s)):
-            warn(f, 'お知らせの形のページですが、名前が news-〜.html でないので、お知らせの一覧には入りません。')
         try:
             new = rebuild(f, s, ctx)
         except Exception as e:
-            problem(f, f'作り直しの途中で止まりました（{type(e).__name__}: {e}）。', 'このページの書き方が崩れている所がないか確かめ、分からなければ向井に知らせてください。')
+            problem(f, f'作り直しの途中で止まりました（{type(e).__name__}: {e}）。', 'このページの書き方が崩れている所がないか確かめ、' + ASK)
             new = None
         if new is not None:
             final[f] = new
@@ -857,7 +968,9 @@ def main():
                     '枠から外した行ならそのままでよく、このページだけで使う行なら印より下に書いてください。')
     if APPLY:   # 書き込みは全部のページを作り終えてから、まとめて行う
         for f, new in pending.items():
+            NOW = f
             open(f, 'w', encoding='utf-8', newline=NL).write(new)
+    NOW = ''
 
     # 使われなくなった小さな画像を消す（どのページからも参照されていない ns-・nt- の画像だけ。お知らせに問題があるあいだは消さない）
     removed = []
@@ -887,7 +1000,10 @@ def main():
         print('実際に書き込むには: python build.py --apply')
     step_summary()
     if PROBLEMS:
-        print(f'\n直す必要のある所が {len(PROBLEMS)} か所あります。問題のあるページは前のままにしました。'
+        print(f'\n直す必要のある所が {len(PROBLEMS)} か所あります。'
+              + ('問題のあるページは前のままにしました。' if any((f, w) not in NO_PICTURE for f, w, _ in PROBLEMS) else '')
+              + (('本文の写真が見つからないだけの記事は、作り直して一覧にも載せました（その写真は出ません）。' if APPLY else
+                  '本文の写真が見つからないだけの記事は、--apply のときは作り直して一覧にも載せます（その写真は出ません）。') if NO_PICTURE and not frozen else '')
               + ('お知らせに問題があるので、お知らせの一覧・トップの新着・前後の記事・関連も前のままです。' if frozen else ''))
         for f, what, how in PROBLEMS:
             print(f'  - {f}: {what} {how}')
@@ -895,4 +1011,14 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except Exception as e:   # 思わぬエラー。Python のエラーの表示だけで終わらせず、直し方の表に、読んでいたファイルと連絡先を出す
+        what = f'思わぬエラーで止まりました（{type(e).__name__}: {e}）。' + (f'{NOW} を読んでいるときです。' if NOW else '')
+        print('\n' + what + 'サイトへの反映はしていません。')
+        traceback.print_exc()
+        if IN_ACTIONS:
+            print(f'::error file={NOW}::{what}' if NOW else '::error::' + what)
+        PROBLEMS.append((NOW or 'build.py', what, 'このファイルの書き方が崩れている所がないか確かめてください。' + ASK if NOW else ASK))
+        step_summary()
+        sys.exit(1)
