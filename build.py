@@ -20,7 +20,15 @@ push すると GitHub が自動で --apply を実行するので、ふだんは�
   <!-- 自動:関連 言葉|言葉 --> 研究テーマのページの、関連するページとお知らせ（題名にその言葉を含むもの。言葉は | で区切り、記号もそのままの文字として探す）
 
 お知らせは news-〜.html という名前のページ全部（〜は半角の小文字・数字・ハイフン）。日付・分類・題名は、そのページの中から読む。
-お知らせの形（news__date・news__title）なのに名前が決まりに合わないページ（news20261202.html など）は、直す所として出す。
+
+ホームページ・ビルダーで足したものを、次のように自動で直す（直したことは Actions の画面に青で出る）:
+  - お知らせの形（news__date・news__title）なのに名前が決まりに合わないページ（「- コピー」、.html.html、大文字、.htm、日本語、news20261202.html など）は、
+    記事の日付から news-年月日.html（同じ日の2本目からは b、c…）に付け替える。ひな形 hinagata-news.html に記事を書いて保存したときは、
+    記事として付け替えてから、ひな形を元の見本に戻す。書きかけ（見本の文が残っているなど）と、ほかの記事を写しただけのものは、直す所として出す
+  - 1MB を超える写真（いちばん上のフォルダと img。トップの写真の帯の写真は除く）は、長い辺を 1600 ピクセルに縮め、向きの情報どおりに回す。
+    撮った場所（位置情報）などの撮影情報は、小さい写真からも外す
+  - 本文の写真の名前の、大文字と小文字だけの違いは本当の名前に、パソコンの中の場所（file:///C:/…）は、同じ名前の写真がサイトにあればそこに直す
+  - Shift_JIS で保存されたページ（charset に Shift_JIS と書いてあるもの）は UTF-8 に直す
 一覧とトップの小さな画像（img/ns-〜.jpg、img/nt-〜.jpg）は、記事の最初の写真から自動で作る。写真が替われば作り直し、
 使われなくなったものは消す。この2つの頭の文字（ns-、nt-）は、ほかの画像の名前に使わない。
 お知らせの本文の写真と、top.txt の写真や動画の場所は、\\ で区切っても / と同じに読む（公開先の GitHub は / しか区切りと読まない）。
@@ -52,8 +60,21 @@ SKIP = ('hinagata-',)                                                       # �
 ANCHORS = ('fem.html', 'facility.html')                                     # 小見出しも「関連するページ」の候補にするページ
 NO_RELATED = {'index.html', 'research.html', 'news.html', 'access.html'}    # 「関連するページ」の候補にしないページ
 FUTURE = datetime.timedelta(days=366)                                       # これより先の日付のお知らせは、打ち間違いとして止める
+FILE_DATE_LAG = datetime.timedelta(days=183)                                # ファイル名の日付が本文の日付よりこれだけ後までなら、注意しない
 THUMB_STYLE = ('v1', 82)                                                    # 小さな画像の作り方の版と画質。変えると全部作り直される
 TEMPLATE_WORDS = ('ここに題名を書きます', 'ここに本文を書きます', '写真は img フォルダに入れて', 'alt="写真の説明"')   # ひな形の見本の文
+TEMPLATE_NEWS = 'hinagata-news.html'                                        # お知らせのひな形。記事を書き込んで保存してしまったときは、記事として載せてから元に戻す
+TEMPLATE_BODY = ('<p class="news__date">年.月.日<span class="cards__cat">報告</span></p>\n'   # 元に戻すときの、ひな形の記事の部分（hinagata-news.html の見本を直したら、ここも同じに直す）
+                 '<h2 class="news__title">ここに題名を書きます</h2>\n'
+                 '<p>ここに本文を書きます。段落ごとに分けて書けます。</p>\n'
+                 '<p>写真は img フォルダに入れて、下のように書きます。最初の写真が、一覧とトップの小さな画像にもなります。'
+                 '中見出しを付けるときは &lt;h3&gt;中見出し&lt;/h3&gt; と書きます。</p>\n'
+                 '<p><img src="img/tile-alt-torch.jpg" alt="写真の説明" width="600"></p>\n')
+PHOTO_EXT = ('.jpg', '.jpeg', '.png', '.webp')                              # 自動で縮めたり、位置情報を外したりする写真
+PHOTO_DIRS = ('.', 'img')                                                   # その写真を探すフォルダ（files/ の元の写真や動画は触らない）
+PHOTO_LIMIT = 1_000_000                                                     # これより大きい（バイト）写真を縮める。2026-12 時点の写真は最大 0.7MB なので、新しく入れた写真だけが対象
+PHOTO_MAX = 1600                                                            # 縮めるときの、長い辺のピクセル数
+PHOTO_QUALITY = 85                                                          # 縮めるときの JPEG と WebP の画質
 HEAD_MARK = '<!-- この下は、このページだけの行 -->'                           # 枠の <head> の中で、これより下がページごとの行
 REGIONS = ('メニュー', 'ページ一覧', 'トップの写真', '新着', 'お知らせ一覧', '前後の記事', '関連')
 NEWS_REGIONS = ('新着', 'お知らせ一覧', '前後の記事', '関連')                # お知らせから作る所。お知らせに問題があるあいだは前のまま
@@ -84,6 +105,10 @@ LISTING = {}         # フォルダ → その中のファイル名（大文字�
 THUMBS = {}          # (記事, 頭の文字) → 小さな画像の名前
 DROPPED = {}         # <head> の印より上にあって枠に無かったので消した行 → そのページ
 NO_PICTURE = set()   # 本文の写真が見つからない、という問題の (ファイル, 何が起きたか)。この問題だけなら、記事は作り直して一覧に入れる
+NOTES = []           # 自動で直したこと (ファイル, 内容)。Actions の画面に青で出る
+ALIAS = {}           # 確かめるだけのとき、付け替えたことにした名前 → 元の名前（--apply のときは本当に付け替えるので空）
+TEXT = {}            # 読んだページの中身（自動で直した後のもの）。何度も読まないように覚えておく
+HELD = set()         # 名前を付け替えられなかったお知らせ（直す所として、もう出したもの）
 NOW = ''             # 読んでいるファイル（思わぬエラーで止まったときに出す）
 
 
@@ -106,6 +131,19 @@ def warn(f, what):
         return
     WARNINGS.append((f, what))
     print(f'::warning file={f}::{what}' if IN_ACTIONS else f'  注意 {f}: {what}')
+
+
+def note(f, what):
+    """自動で直したこと。Actions の画面に青で出る（直す必要はない）"""
+    if (f, what) in NOTES:
+        return
+    NOTES.append((f, what))
+    print(f'::notice file={f}::{what}' if IN_ACTIONS else f'  {"直した" if APPLY else "直す"} {f}: {what}')
+
+
+def did(done, todo):
+    """--apply のときは「〜しました」、確かめるだけのときは「〜します」"""
+    return done if APPLY else todo
 
 
 def exists(path):
@@ -137,17 +175,39 @@ def in_git(path):
         return False
 
 
+def disk(f):
+    """ファイルの、手元での本当の名前（確かめるだけのときは、付け替える前の名前のまま）"""
+    return ALIAS.get(f, f)
+
+
 def read(f):
-    """UTF-8 のファイルを読む。改行は LF にそろえる。UTF-8 でなければ問題として覚えて None"""
+    """UTF-8 のファイルを読む。改行は LF にそろえる。ページは1回だけ読んで覚えておく（自動で直した中身もここに入る）。
+    Shift_JIS と書いてあり Shift_JIS で読めるページ（ホームページ・ビルダーの設定が Shift_JIS のまま保存したもの）は、UTF-8 に直す。
+    どちらでもなければ問題として覚えて None"""
+    if f in TEXT:
+        return TEXT[f]
     try:
-        s = open(f, 'rb').read().decode('utf-8')
-    except UnicodeDecodeError:
-        problem(f, 'UTF-8 で保存されていません。', 'ホームページ・ビルダーやエディタで、文字コードを UTF-8 にして保存し直してください。')
-        return None
+        b = open(disk(f), 'rb').read()
     except OSError as e:
         problem(f, f'読めません（{e}）。', 'ファイルが開かれたままになっていないか確かめてください。')
         return None
-    return s.lstrip('﻿').replace('\r\n', NL).replace('\r', NL)
+    try:
+        s = b.decode('utf-8')
+    except UnicodeDecodeError:
+        s = None
+        if f.lower().endswith(('.html', '.htm')) and re.search(rb'charset\s*=\s*["\']?\s*(?:shift[_-]?jis|x-sjis|sjis|cp932|ms932|windows-31j)\b', b, re.I):
+            try:
+                s = b.decode('cp932')
+                note(f, did('Shift_JIS で保存されていたので、UTF-8 に直しました。', 'Shift_JIS で保存されているので、UTF-8 に直します。'))
+            except UnicodeDecodeError:
+                s = None
+        if s is None:
+            problem(f, 'UTF-8 で保存されていません。', 'ホームページ・ビルダーやエディタで、文字コードを UTF-8 にして保存し直してください。')
+            return None
+    s = s.lstrip('﻿').replace('\r\n', NL).replace('\r', NL)
+    if f.endswith('.html'):
+        TEXT[f] = s
+    return s
 
 
 def masked(s):
@@ -487,28 +547,288 @@ def local_path(m):
     return p[2:] if p.startswith('./') else p
 
 
-def check_pictures(f, text):
-    """本文の写真が全部あるかを、大文字と小文字も区別して確かめる。無ければ直す所として出す（記事は作り直して一覧にも入れる）"""
-    for m in IMG_SRC.finditer(text):
-        path = local_path(m)
-        if path is None or exists(path) or in_git(path):
+def names_in(d):
+    """フォルダの中のファイルの名前（大文字と小文字はそのまま）"""
+    d = d or '.'
+    if d not in LISTING:
+        LISTING[d] = set(os.listdir(d)) if os.path.isdir(d) and folder_ok(d) else set()
+    return LISTING[d]
+
+
+def true_path(path):
+    """大文字と小文字だけが違う場所（IMG/Photo.JPG と img/photo.jpg など。フォルダの名前も）なら、本当の名前の場所。違わなければ None"""
+    cur, out = '.', []
+    for p in path.split('/'):
+        if p in ('', '.'):
             continue
-        d, b = os.path.split(path)
-        near = [x for x in sorted(LISTING.get(d or '.', ())) if x.lower() == b.lower()]
-        up, name = os.path.split(d)
-        folder = [x for x in sorted(LISTING.get(up or '.', ())) if x.lower() == name.lower()] if d and not folder_ok(d) else []   # IMG/ と img/ のような、フォルダの名前の違い
-        what = f'本文の写真「{path}」が見つかりません（このままでは、サイトでこの写真が出ません）。'
-        problem(f, what, f'{d or "いちばん上の"} フォルダには「{near[0]}」があります。src の名前を、大文字と小文字まで同じに書いてください。' if near
-                else f'フォルダの名前は「{name}」ではなく「{folder[0]}」です。src のフォルダの名前を、大文字と小文字まで同じに書いてください。' if folder
-                else '写真を img フォルダに入れたか、名前の打ち間違い（大文字と小文字も区別されます）がないか確かめてください。')
-        NO_PICTURE.add((f, what))
+        here = set(os.listdir(cur)) if os.path.isdir(cur) else set()
+        hit = p if p in here else next((x for x in sorted(here) if x.lower() == p.lower()), None)
+        if p == '..' or hit is None:
+            return None
+        out.append(hit)
+        cur = os.path.join(cur, hit)
+    return '/'.join(out) if os.path.isfile(cur) else None
+
+
+def outside(v):
+    """パソコンの中の場所（file:///C:/… や C:\\… や \\\\サーバー\\…）を指す src なら、そのファイルの名前。ほかは None"""
+    if not re.match(r'(?i)file:|[A-Za-z]:[\\/]|\\\\', v):
+        return None
+    return re.split(r'[\\/]', urllib.parse.unquote(re.split(r'[?#]', v, maxsplit=1)[0]).rstrip('\\/'))[-1] or None
+
+
+def fix_pictures(f, s):
+    """本文の写真の場所を確かめて、直せる所は直した中身を返す（コメントの中は見ない）。
+    大文字と小文字だけの違いは本当の名前に、パソコンの中の場所（ホームページ・ビルダーで素材をコピーせずに保存したとき）は、
+    同じ名前の写真が img かいちばん上のフォルダにあればそこに直す。見つからない写真は直す所として出す（ページは作り直す）"""
+    out, last = [], 0
+    for m in IMG_SRC.finditer(masked(s)):
+        g = next(i for i in (1, 2, 3) if m.group(i) is not None)
+        value = html.unescape(s[m.start(g):m.end(g)]).strip()
+        new, name = None, outside(value)
+        if name is not None:
+            hits = [f'img/{x}' for x in sorted(names_in('img')) if x.lower() == name.lower()] + \
+                   [x for x in sorted(names_in('.')) if x.lower() == name.lower() and os.path.isfile(x)]
+            if hits:
+                new = hits[0]
+                note(f, did(f'写真の場所がパソコンの中（{short(value, 50)}）になっていたので、サイトのフォルダの {new} に直しました。',
+                            f'写真の場所がパソコンの中（{short(value, 50)}）なので、サイトのフォルダの {new} に直します。'))
+            else:
+                what = f'本文の写真の場所が、パソコンの中（{short(value, 60)}）になっています（サイトでは、この写真が出ません）。'
+                problem(f, what, 'ホームページ・ビルダーで保存するときに出る［素材ファイルをコピーして保存］で、［保存場所にファイルをコピーする］を'
+                                 'オンにして保存し直してください（保存場所は img フォルダがおすすめです）。')
+                NO_PICTURE.add((f, what))
+        else:
+            path = local_path(m)
+            if path is None:
+                continue
+            if path.lower().endswith(('.heic', '.heif')):   # ファイルがあっても、多くのブラウザでは出ない
+                what = f'本文の写真「{path}」は HEIC という形式で、多くのブラウザでは出ません。'
+                problem(f, what, 'JPEG に書き出して入れ直してください（iPhone は 設定 → カメラ → フォーマット を「互換性優先」にすると、初めから JPEG で撮れます）。')
+                NO_PICTURE.add((f, what))
+                continue
+            if exists(path) or in_git(path):
+                continue
+            new = true_path(path)
+            if new:
+                note(f, did(f'写真の名前「{path}」を、大文字と小文字まで本当の名前「{new}」にそろえました。',
+                            f'写真の名前「{path}」を、大文字と小文字まで本当の名前「{new}」にそろえます。'))
+            else:
+                what = f'本文の写真「{path}」が見つかりません（このままでは、サイトでこの写真が出ません）。'
+                problem(f, what, '写真をサイトのフォルダ（img など）に入れたか、名前の打ち間違いがないか確かめてください。')
+                NO_PICTURE.add((f, what))
+        if new is not None:
+            v = urllib.parse.quote(new, safe='/') if re.search(r'[^A-Za-z0-9/._~()-]', new) else new
+            out.append(s[last:m.start(g)] + (f'"{v}"' if g == 3 else html.escape(v)))
+            last = m.end(g)
+    return ''.join(out) + s[last:] if out else s
+
+
+def top_files():
+    """_frame/top.txt に書いてある写真と動画（トップの帯は形を決めて作ってあるので、自動では縮めない）"""
+    s = read(TOP_FILE) if os.path.isfile(TOP_FILE) else None
+    lines = [l.strip() for l in (s or '').split(NL)]
+    return {l.replace('｜', '|').split('|')[0].strip().replace('\\', '/') for l in lines if l and not l.startswith('#')}
+
+
+def strip_exif(data):
+    """JPEG から撮影情報の区画（Exif と XMP。撮った場所が入っていることがある）だけを外す。画質は変わらない。読めない形なら None"""
+    if data[:2] != b'\xff\xd8':
+        return None
+    out, i = bytearray(data[:2]), 2
+    while i < len(data):
+        if data[i] != 0xFF:
+            return None
+        while i < len(data) and data[i] == 0xFF:   # 区画の前の詰め物
+            i += 1
+        if i >= len(data):
+            return None
+        mk = data[i]
+        i += 1
+        if mk in (0xDA, 0xD9):   # 画像の本体が始まる。ここから後はそのまま
+            return bytes(out + bytes((0xFF, mk)) + data[i:])
+        if 0xD0 <= mk <= 0xD7 or mk == 0x01:   # 長さの無い印
+            out += bytes((0xFF, mk))
+            continue
+        n = int.from_bytes(data[i:i + 2], 'big')
+        if n < 2 or i + n > len(data):
+            return None
+        if not (mk == 0xE1 and data[i + 2:i + n].startswith((b'Exif\0', b'http://ns.adobe.com/xap/'))):
+            out += bytes((0xFF, mk)) + data[i:i + n]
+        i += n
+    return None
+
+
+def encode(im, fmt, icc, quality):
+    """写真を元と同じ形式で書き出した中身。撮影情報は付けず、色の情報（ICC）は残す"""
+    buf, kw = io.BytesIO(), ({'icc_profile': icc} if icc else {})
+    if fmt == 'PNG':
+        im.save(buf, 'PNG', optimize=True, **kw)
+    elif fmt == 'WEBP':
+        im.save(buf, 'WEBP', quality=quality, method=6, **kw)
+    else:
+        im = im if im.mode in ('RGB', 'L', 'CMYK') else im.convert('RGB')
+        im.save(buf, 'JPEG', quality=quality, optimize=True, progressive=True, **kw)
+    return buf.getvalue()
+
+
+def tidy_photos():
+    """スマホやカメラの写真を、そのまま入れても軽く安全にする。1MB を超える写真は長い辺を 1600 ピクセルに縮め、
+    向きの情報どおりに回し、撮った場所（位置情報）などの撮影情報を外す。小さい写真でも、位置情報や向きの情報があれば直す。
+    いちばん上のフォルダと img だけを見る（files/ と、トップの写真の帯の写真 top.txt・top-〜 は触らない）"""
+    keep = top_files()
+    for d in PHOTO_DIRS:
+        for b in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+            p = b if d == '.' else f'{d}/{b}'
+            if not b.lower().endswith(PHOTO_EXT) or THUMB_NAME.fullmatch(b) or b.startswith('top-') or p in keep or not os.path.isfile(p):
+                continue
+            size = os.path.getsize(p)
+            try:
+                with Image.open(p) as im:
+                    if getattr(im, 'is_animated', False) and im.format != 'MPO':   # 動く画像は触らない（MPO はカメラの JPEG）
+                        continue
+                    ex = im.getexif()
+                    gps, turn, big = bool(ex.get_ifd(0x8825)), ex.get(0x0112, 1) not in (0, 1), size > PHOTO_LIMIT
+                    if not (big or gps or turn):
+                        continue
+                    w, h = im.size
+                    data = strip_exif(open(p, 'rb').read()) if im.format == 'JPEG' and not (big or turn) else None
+                    nw, nh = w, h
+                    if data is None:
+                        icc = im.info.get('icc_profile')
+                        im2 = ImageOps.exif_transpose(im)
+                        if max(im2.size) > PHOTO_MAX:
+                            im2.thumbnail((PHOTO_MAX, PHOTO_MAX), Image.Resampling.LANCZOS)
+                        nw, nh = im2.size
+                        data = encode(im2, im.format, icc, PHOTO_QUALITY if big else 92)
+            except Exception as e:
+                warn(p, f'写真を開けなかったので、縮めたり位置情報を外したりしていません（{type(e).__name__}: {e}）。')
+                continue
+            if big and not (gps or turn) and len(data) >= size:
+                warn(p, f'写真が {size / 1e6:.1f}MB あり、自動では小さくできませんでした。JPEG で書き出し直すと軽くなります。')
+                continue
+            if APPLY:
+                with open(p, 'wb') as fh:
+                    fh.write(data)
+            if big:
+                what = did('大きい写真なので縮めました', '大きい写真なので縮めます') + f'（{w}×{h}・{size / 1e6:.1f}MB → {nw}×{nh}・{len(data) / 1e6:.2f}MB）。撮影情報も外し' + did('ました。', 'ます。')
+            elif gps:
+                what = '撮った場所（位置情報）などの撮影情報が入って' + did('いたので、外しました', 'いるので、外します') + ('（向きの情報どおりに回しました）。' if turn else '（画質はそのまま）。')
+            else:
+                what = '向きの情報どおりに、写真そのものを回し' + did('ました。', 'ます。')
+            note(p, what)
+
+
+def article_issue(s):
+    """お知らせとして載せられない理由（無ければ None）と、読めた日付"""
+    sc = re.sub(r'<!--(?!\s*/?\s*自動\s*[:：]).*?-->', '', s, flags=re.S)   # コメントにして隠した所は見ない
+    d, t = DATE_RX.search(sc), TITLE_RX.search(sc)
+    if not d:
+        return '日付が読めません（2026.11.20 の形で書きます）。', None
+    try:
+        date = datetime.date(*(int(x) for x in d.groups()))
+    except ValueError:
+        return f'日付 {".".join(d.groups())} は、ありえない日付です。', None
+    if date > datetime.date.today() + FUTURE:
+        return f'日付 {date:%Y.%m.%d} が1年以上先になっています。', None
+    if not t or not plain(t.group(1)):
+        return '題名が読めません。', date
+    mm = find_main(sc)
+    if not mm:
+        return '<main> と </main> が1組になっていません。', date
+    left = [w for w in TEMPLATE_WORDS if w in sc[mm[0].end():mm[1].start()]]
+    if left:
+        return f'ひな形の見本（「{left[0]}」など）が残っています。', date
+    return None, date
+
+
+def body_key(s):
+    """写しただけの記事を見分けるための本文（自動で作る所と、空白の違いは見ない）"""
+    mm = find_main(s)
+    t = s[mm[0].end():mm[1].start()] if mm else s
+    return re.sub(r'\s+', ' ', re.sub(r'<!-- 自動:(\S+?)(?: [^>]*?)? -->.*?<!-- /自動:\1 -->', '', t, flags=re.S)).strip()
+
+
+def blank_template(s):
+    """記事を書き込んで保存されたひな形を、元の見本に戻した中身。記事の部分が見つからなければ None"""
+    m = re.search(r'(<article\b[^>]*\bclass\s*=\s*["\']?doc\b[^>]*>[ \t]*\n?)(.*?)([ \t]*<!--\s*自動\s*[:：]\s*前後の記事)', s, re.S | re.I)
+    return s[:m.end(1)] + TEMPLATE_BODY + s[m.start(3):] if m else None
+
+
+def rename_news(names):
+    """お知らせの形なのに名前が決まりに合わないページ（「- コピー」「.html.html」、大文字・空白・日本語、.htm、news20261203 など）と、
+    記事を書き込んで保存したひな形を、記事の日付から news-年月日.html（同じ日の2本目からは b、c…）に付け替える（ひな形は元に戻す）。
+    書きかけ（見本の文が残っている、日付が読めないなど）と、ほかの記事を写しただけのものは付け替えず、直す所として出す。
+    付け替えた後の名前の並びを返す"""
+    global NOW
+    taken, keys, out = {f.lower() for f in names}, None, list(names)   # Windows は大文字と小文字を区別しないので、小文字でそろえて比べる
+    for f in names:
+        if not re.search(r'\.html?$', f, re.I) or NEWS_NAME.fullmatch(f) or f in ('hinagata-page.html', '404.html'):
+            continue
+        NOW = f
+        s = read(f)
+        if s is None or not NEWS_FORM.search(masked(s)):
+            continue
+        template = f == TEMPLATE_NEWS
+        if template and '年.月.日' in s and 'ここに題名を書きます' in s:   # ひな形のまま
+            continue
+        why, date = article_issue(s)
+        if why:
+            problem(f, (f'ひな形に記事が書き込まれていますが、' if template else 'お知らせの形のページですが、') + why + 'まだ載せていません。',
+                    '直して保存し、Push すると、記事の日付から news-年月日.html の名前に付け替えて載せます' + ('（ひな形は元に戻します）。' if template else '。'))
+            HELD.add(f)
+            continue
+        if keys is None:
+            keys = {}
+            for g in names:
+                t = read(g) if NEWS_NAME.fullmatch(g) else None
+                if t is not None:
+                    keys.setdefault(body_key(t), g)
+        same = keys.get(body_key(s))
+        if same:
+            problem(f, f'{same} と中身が同じです（写しただけのように見えます）。まだ載せていません。',
+                    '新しい記事にするなら、日付・題名・本文を書き換えて保存し直してください。要らなければ、このファイルを消してください。')
+            HELD.add(f)
+            continue
+        restored = blank_template(s) if template else None
+        if template and restored is None:
+            problem(f, 'ひな形に記事が書き込まれていますが、記事の部分が見つからないので、記事として載せられません。',
+                    'ホームページ・ビルダーの［名前を付けて保存］で、news-20261203.html のような名前を付けて保存し直してください。' + ASK)
+            HELD.add(f)
+            continue
+        taken.discard(f.lower())   # 大文字を小文字にするだけの付け替えなら、同じ名前を使える
+        base = f'news-{date:%Y%m%d}'
+        new = next(n for n in [f'{base}.html'] + [f'{base}{c}.html' for c in 'bcdefghijklmnopqrstuvwxyz'] + [f'{base}-{i}.html' for i in range(2, 1000)]
+                   if n not in taken)
+        taken.add(new)
+        if template:
+            taken.add(f.lower())
+        if APPLY:
+            os.rename(f, new)
+            if template:
+                open(f, 'w', encoding='utf-8', newline=NL).write(restored)
+        else:
+            ALIAS[new] = f
+        TEXT[new] = s
+        if template:
+            TEXT[f] = restored
+        else:
+            TEXT.pop(f, None)
+            out.remove(f)
+        out.append(new)
+        keys[body_key(s)] = new
+        note(new, did(f'「{f}」を、記事の日付から {new} という名前に付け替えました' + ('（ひな形は元の見本に戻しました）' if template else '') + '。',
+                      f'「{f}」を、記事の日付から {new} という名前に付け替えます' + ('（ひな形は元の見本に戻します）' if template else '') + '。'))
+    NOW = ''
+    LISTING.clear()
+    return sorted(out)
 
 
 def first_picture(f, seg):
-    """記事の本文から、小さな画像の元にする写真を選ぶ。img/ の中の、小さすぎない最初の写真（見つからない写真は check_pictures が知らせる）"""
+    """記事の本文から、小さな画像の元にする写真を選ぶ。サイトの中の、小さすぎない最初の写真（見つからない写真は fix_pictures が知らせる）"""
     for m in IMG_SRC.finditer(seg):
         path = local_path(m)
-        if not path or not path.startswith('img/'):
+        if not path or path.startswith('files/'):
             continue
         w = re.search(r'\bwidth\s*=\s*["\']?(\d+)', m.group(0), re.I)
         if w and int(w.group(1)) < 64:
@@ -532,18 +852,11 @@ def read_news(pages):
     out, bad = [], set()
     for f in pages:
         NOW = f
-        if f.startswith(SKIP):
+        if f.startswith(SKIP) or f in HELD or not LOOKS_NEWS.match(f):   # 名前の崩れたお知らせは、rename_news が付け替えたか、直す所として出してある
             continue
-        if not LOOKS_NEWS.match(f):
-            s = read(f)
-            if s is not None and NEWS_FORM.search(masked(s)):   # news20261202.html のような名前の打ち間違いで、一覧に入らないお知らせ
-                problem(f, 'お知らせの形のページですが、名前が news-〜.html の決まりに合わないので、お知らせの一覧に入りません。',
-                        'news-20261202.html のように、news の後ろに半角のハイフン「-」を入れた名前に付け直してください（ハイフンの後ろは半角の小文字と数字）。')
-                bad.add(f)
-            continue
-        if not NEWS_NAME.fullmatch(f):
-            problem(f, 'お知らせのファイル名に、使えない文字（大文字・空白・日本語・「コピー」など）があります。',
-                    'news-20261120.html のように、news- の後ろを半角の小文字と数字にして付け直してください。')
+        if not NEWS_NAME.fullmatch(f):   # お知らせの形でないのに news で始まる名前（news_about.html など）
+            problem(f, 'news で始まる名前は、お知らせの記事に使う名前です。',
+                    'お知らせでないページなら名前を news 以外にしてください。お知らせなら、_お知らせを書く.bat か hinagata-news.html から作ってください。')
             bad.add(f)
             continue
         s = read(f)
@@ -591,14 +904,14 @@ def read_news(pages):
             fdate = datetime.date(*map(int, fm.groups())) if fm else None
         except ValueError:
             fdate = None
-        if fdate and fdate != date:
+        # _お知らせを書く.bat は作った日の名前を付けるので、前の日の出来事の記事では、名前の日付のほうが後になる
+        if fdate and not date <= fdate <= date + FILE_DATE_LAG:
             warn(f, f'ファイル名の日付 {fdate:%Y.%m.%d} と本文の日付 {date:%Y.%m.%d} が違います。どちらかの打ち間違いではないか確かめてください。')
         pm = re.compile(r'</p\s*>', re.I).search(sc, d.end())
         cats = re.findall(r'<span\b[^>]*\bclass\s*=\s*["\']?cards__cat\b[^>]*>(.*?)</span\s*>', sc[d.start():pm.start() if pm else d.end()], re.S | re.I)
         raw = join_lines(t.group(1).strip())
         if re.search('[⺀-⿟]', raw):
             warn(f, '題名に部首の字（⻄、⽀ など）が混ざっています。ふつうの字（西、支）に直すと、検索や関連の一覧で見つかりやすくなります。')
-        check_pictures(f, main_text)
         end = sc.find('<p class="doc__src">', t.end())
         out.append({'file': f, 'key': f[5:-5], 'date': date, 'title': raw if '<' not in raw else text_of(raw),
                     'plain': plain(raw), 'cats': cats, 'first': first_picture(f, sc[t.end():end if end > 0 else len(sc)])})
@@ -801,7 +1114,7 @@ def auto_head(name, title, body, by_file):
               f'<meta property="og:description" content="{desc}">',
               f'<meta property="og:type" content="{"article" if n else "website"}">',
               f'<meta property="og:url" content="{SITE_URL}{"" if name == "index.html" else name}">',
-              f'<meta property="og:image" content="{SITE_URL}{pic}">',
+              f'<meta property="og:image" content="{SITE_URL}{html.escape(urllib.parse.quote(pic, safe="/"), quote=True)}">',   # 空白や日本語の名前の写真も、正しい URL にする
               f'<meta property="og:site_name" content="{SUFFIX.lstrip("｜")}">',
               '<meta name="twitter:card" content="summary_large_image">']
     if SEARCH and name != '404.html' and not name.startswith(SKIP):
@@ -890,9 +1203,13 @@ def cell(x):
 def step_summary():
     """Actions の実行の画面の最初に、問題の一覧を表で出す"""
     path = os.environ.get('GITHUB_STEP_SUMMARY')
-    if not path or not (PROBLEMS or WARNINGS):
+    if not path or not (PROBLEMS or WARNINGS or NOTES):
         return
     with open(path, 'a', encoding='utf-8') as fh:
+        if NOTES:
+            fh.write('### 自動で直したこと（直す必要はありません）\n\n| ファイル | 内容 |\n|---|---|\n')
+            fh.writelines(f'| {cell(f)} | {cell(w)} |\n' for f, w in NOTES)
+            fh.write('\n')
         if PROBLEMS:
             fh.write('### 直す必要のある所\n\n| ファイル | 何が起きたか | どう直すか |\n|---|---|---|\n')
             fh.writelines(f'| {cell(f)} | {cell(w)} | {cell(h)} |\n' for f, w, h in PROBLEMS)
@@ -903,15 +1220,7 @@ def step_summary():
 
 def main():
     global BAR, GROUPS, Image, ImageOps, NOW
-    names = sorted(f for f in os.listdir('.') if os.path.isfile(f))
-    for f in names:
-        if re.search(r'\.html?$', f, re.I) and not f.endswith('.html'):
-            problem(f, '拡張子が小文字の .html ではありません。', 'ファイル名の最後を .html にしてください。')
-    pages = [f for f in names if f.endswith('.html') and not re.fullmatch(r'(?:google[0-9a-f]+|yandex_[0-9a-f]+)\.html', f)]
-    for f in pages:
-        if re.search(r'[^A-Za-z0-9._-]', f) and not LOOKS_NEWS.match(f):
-            problem(f, 'ファイル名に空白や日本語などがあります。', '半角の英数字とハイフンだけの名前に付け直してください（リンクの書き方も合わせて直す）。')
-    try:
+    try:   # 枠とメニューが読めなければ、名前の付け替えや写真の縮小も含めて何も書かずに止める
         frame, frame_head = read_frame()
         BAR, GROUPS = read_menu()
         try:
@@ -925,6 +1234,22 @@ def main():
         PROBLEMS.append(('_frame', str(e), ''))
         step_summary()
         sys.exit(1)
+
+    names = rename_news(sorted(f for f in os.listdir('.') if os.path.isfile(f)))   # 名前の崩れたお知らせを、記事の日付の名前に付け替える
+    tidy_photos()                                                                   # 大きい写真を縮め、位置情報を外す（小さな画像を作る前に）
+    for f in names:
+        if re.search(r'\.html?$', f, re.I) and not f.endswith('.html') and f not in HELD:
+            problem(f, '拡張子が小文字の .html ではありません。', 'ファイル名の最後を .html にしてください。')
+    pages = [f for f in names if f.endswith('.html') and not re.fullmatch(r'(?:google[0-9a-f]+|yandex_[0-9a-f]+)\.html', f)]
+    for f in pages:
+        if re.search(r'[^A-Za-z0-9._-]', f) and not LOOKS_NEWS.match(f) and f not in HELD:
+            problem(f, 'ファイル名に空白や日本語などがあります。', '半角の英数字とハイフンだけの名前に付け直してください（リンクの書き方も合わせて直す）。')
+    for f in pages:   # 本文の写真の場所を確かめ、直せる所は直す（お知らせの小さな画像の元を選ぶ前に）
+        NOW = f
+        s = read(f)
+        if s is not None:
+            TEXT[f] = fix_pictures(f, s)
+    NOW = ''
 
     news, bad = read_news(pages)
     by_file = {n['file']: n for n in news}
@@ -943,13 +1268,13 @@ def main():
     pending, final = {}, {}
     for f in pages:
         NOW = f
-        raw = open(f, 'rb').read()
+        raw = open(disk(f), 'rb').read()
         s = read(f)
         if s is None:
             final[f] = raw.decode('utf-8', 'replace')   # 前のままのページが使う小さな画像を消さないように覚えておく
             continue
         final[f] = s
-        if f in bad:
+        if f in bad or f in HELD:
             continue
         if not find_main(s) and 'class="hd"' not in s:
             warn(f, '共通の枠を使っていないページなので、作り直しません。')
@@ -998,12 +1323,14 @@ def main():
         print('  ', ', '.join(list(pending)[:12]) + (' ほか' if len(pending) > 12 else ''))
     if pending and not APPLY:
         print('実際に書き込むには: python build.py --apply')
+    if NOTES:
+        print(f'自動で{did("直した", "直す")}所 {len(NOTES)} か所（名前の付け替え、写真の縮小・位置情報、写真の場所など。上の「直した」「直す」の行）')
     step_summary()
     if PROBLEMS:
         print(f'\n直す必要のある所が {len(PROBLEMS)} か所あります。'
               + ('問題のあるページは前のままにしました。' if any((f, w) not in NO_PICTURE for f, w, _ in PROBLEMS) else '')
-              + (('本文の写真が見つからないだけの記事は、作り直して一覧にも載せました（その写真は出ません）。' if APPLY else
-                  '本文の写真が見つからないだけの記事は、--apply のときは作り直して一覧にも載せます（その写真は出ません）。') if NO_PICTURE and not frozen else '')
+              + (('本文の写真が見つからないだけのページは、作り直しました（お知らせは一覧にも載せました。その写真は出ません）。' if APPLY else
+                  '本文の写真が見つからないだけのページは、--apply のときは作り直します（お知らせは一覧にも載せます。その写真は出ません）。') if NO_PICTURE and not frozen else '')
               + ('お知らせに問題があるので、お知らせの一覧・トップの新着・前後の記事・関連も前のままです。' if frozen else ''))
         for f, what, how in PROBLEMS:
             print(f'  - {f}: {what} {how}')

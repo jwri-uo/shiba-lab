@@ -10,6 +10,12 @@ on:
     branches: [main]
     paths:
       - '*.html'                       # ページやお知らせ
+      - '*.[hH][tT][mM]'               # 拡張子が .htm や大文字のページ（build.py が名前を直す）
+      - '*.[hH][tT][mM][lL]'
+      - '*.[jJ][pP][gG]'               # いちばん上のフォルダに置いた写真（ホームページ・ビルダーの既定の置き場所。大きければ縮める）
+      - '*.[jJ][pP][eE][gG]'
+      - '*.[pP][nN][gG]'
+      - '*.[wW][eE][bB][pP]'
       - 'img/**'                       # 写真（お知らせの小さな画像の元と、トップの写真と動画）
       - '_frame/**'                    # 共通の枠（frame.html）、メニューの定義（menu.txt）、トップの写真の並び（top.txt）
       - 'build.py'

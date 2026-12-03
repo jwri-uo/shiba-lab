@@ -12,3 +12,6 @@
 *.json text eol=lf
 .gitignore     text eol=lf
 .gitattributes text eol=lf
+# Windows でダブルクリックして動かすものは CRLF（_お知らせを書く.bat と _guide/new-news.ps1）
+*.bat text eol=crlf
+*.ps1 text eol=crlf
