@@ -1,7 +1,7 @@
 /* 全ページ共通の動き。
    0) トップの写真を6秒ごとに替え、何枚目かを示す。印を押すと（スマホは横に払っても）その写真に替わる
    1) タイルやカードを、画面に入ったときに順に表示する
-   2) ヘッダー右上の溶接の画像から火花を飛ばす
+   2) ヘッダー右上の溶接の画像から火花を飛ばす（その近くを続けて押すか、端末を振ると、火花が増えて画面に広がる）
    3) スクロールに合わせて、画面の上端を溶接線が走る
    4) カードをカーソルの側へ少し傾ける
    動きを減らす設定の端末では、写真を手で替えることだけができる。JavaScript が動かなくてもページは普通に読める。 */
@@ -332,6 +332,12 @@
   cv.setAttribute('aria-hidden', 'true');
   page.appendChild(cv);
   var ctx = cv.getContext('2d'), parts = [], W = 0, H = 0, dpr = 1, on = true, raf = 0, last = 0;
+  // おまけ: 火花の近くを続けて押すか、端末を振ると「熱」がたまり、火花が増えて速く長く飛ぶ（熱は約1秒で半分に冷める）。
+  // 熱い火花（hot）は普段の描く面の外まで飛ぶので、その間は canvas をページの幅・画面の高さまで広げ（狭いままだと火花が四角く切れて見える）、
+  // 冷めて熱い火花が消えたら戻す
+  var heat = 0, HEAT_MAX = 30, combo = 0, lastTap = 0, burst = 0, big = false, hotLeft = 0;
+  var MAX_PARTS = window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 900 : 1600, NB = 8, buckets = [];
+  for (var bk = 0; bk < NB * 2; bk++) buckets.push([]);
   // 画面の外、裏のタブ、動きを止めている間は、次のコマを予約しない
   function wake() { if (!raf && on && !document.hidden && !motion.calm()) { last = 0; raf = requestAnimationFrame(tick); } }
 
@@ -342,41 +348,165 @@
     H = cv.height = Math.round(r.height * dpr);
   }
 
+  // 広げる・戻すとき、canvas の左端が動いた分だけ火花をずらして、見た目の位置を保つ
+  function setBig(v) {
+    var before = cv.getBoundingClientRect().left;
+    big = v;
+    cv.style.width = v ? '100%' : '';
+    cv.style.maxWidth = v ? 'none' : '';
+    cv.style.height = v ? Math.round(Math.min(Math.max(window.innerHeight, 480), 1200)) + 'px' : '';
+    fit();
+    var dx = (before - cv.getBoundingClientRect().left) * dpr;
+    for (var i = parts.length - 1; i >= 0; i--) {
+      parts[i].x += dx;
+      if (!v && (parts[i].x < 0 || parts[i].x > W || parts[i].y > H)) parts.splice(i, 1);
+    }
+  }
+
+  // 火花の色（life が 1→0 で黄白→赤。熱 h が高いほど白に寄せる）
+  function color(L, h) {
+    return 'rgba(255,' + Math.min(255, (140 + 100 * L + 2 * h) | 0) + ',' + Math.min(255, (40 + 120 * L * L + 3 * h) | 0) + ',' + L.toFixed(2) + ')';
+  }
+
+  // n 粒を出す。h = 0 が普段の火花で、熱いほど速く、太く、長く飛ぶ
+  function emit(ox, oy, n, h) {
+    var boost = 1 + h / 12, ws = 1 + h / 60, fade = 1 / (1 + h / 25);
+    for (var m = 0; m < n && parts.length < MAX_PARTS; m++) {
+      var a = Math.random() * 6.283, sp = (2 + Math.random() * 6) * dpr * boost;
+      parts.push({ x: ox, y: oy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.2 * dpr * boost, life: 1, w: (0.6 + Math.random() * 1.2) * ws, s: ws, fade: fade, hot: h >= 1 });
+    }
+  }
+
   function tick(now) {
     raf = 0;
-    if (!on || document.hidden || motion.calm()) { ctx.clearRect(0, 0, W, H); parts.length = 0; return; }
+    if (!on || document.hidden || motion.calm()) { ctx.clearRect(0, 0, W, H); parts.length = 0; heat = burst = hotLeft = 0; if (big) setBig(false); return; }
     var f = last ? Math.min(now - last, 50) / 16.7 : 1, damp = Math.pow(0.985, f);   // 60コマ/秒のときを1として、経過時間で進める
     last = now;
+    if (heat) { heat *= Math.pow(0.988, f); if (heat < 0.05) heat = 0; }
+    if (!big && (heat >= 1 || burst || hotLeft)) setBig(true);
+    else if (big && heat < 0.3 && !burst && !hotLeft) setBig(false);
     {
       var c = cv.getBoundingClientRect(), t = torch.getBoundingClientRect();
       // 火花の出どころ = 溶接の画像の中の光っている点（画像の左から49%、上から58%）
       var ox = (t.left + t.width * 0.49 - c.left) * dpr, oy = (t.top + t.height * 0.58 - c.top) * dpr;
       ctx.clearRect(0, 0, W, H);
       if (t.height > 0) {
-        for (var m = 0; m < 2 * f; m++) {
-          var a = Math.random() * 6.283, sp = (2 + Math.random() * 6) * dpr;
-          parts.push({ x: ox, y: oy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.2 * dpr, life: 1, w: 0.6 + Math.random() * 1.2 });
-        }
+        emit(ox, oy, (2 + 1.6 * heat) * f, heat);
+        if (burst) { emit(ox, oy, burst, heat + 8); burst = 0; }
       }
       ctx.globalCompositeOperation = 'lighter';
-      ctx.lineCap = 'round';
+      // 粒が多いときは、明るさと太さの近いものを束ねて描く（1粒ずつだとスマホでコマが落ちる）。線の端の丸めも省く
+      var many = parts.length > 300, hot = 0;
+      ctx.lineCap = many ? 'butt' : 'round';
       for (var i = parts.length - 1; i >= 0; i--) {
         var p = parts[i];
-        p.vy += 0.12 * dpr * f; p.vx *= damp; p.vy *= damp; p.x += p.vx * f; p.y += p.vy * f; p.life -= 0.016 * f;
-        if (p.life <= 0 || p.y > H) { parts.splice(i, 1); continue; }
-        ctx.strokeStyle = 'rgba(255,' + ((140 + 100 * p.life) | 0) + ',' + ((40 + 120 * p.life * p.life) | 0) + ',' + p.life.toFixed(2) + ')';
+        p.vy += 0.12 * dpr * f; p.vx *= damp; p.vy *= damp; p.x += p.vx * f; p.y += p.vy * f; p.life -= 0.016 * f * p.fade;
+        if (p.life <= 0 || p.y > H) { parts[i] = parts[parts.length - 1]; parts.pop(); continue; }   // 後ろから見ているので、空いた所へは動かし終えた末尾の粒を移す
+        if (p.hot) hot++;
+        if (many) { buckets[Math.min(NB - 1, (p.life * NB) | 0) + (p.w > 1.2 * p.s ? NB : 0)].push(p); continue; }
+        ctx.strokeStyle = color(p.life, heat);
         ctx.lineWidth = p.w * dpr;
         ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 2.5, p.y - p.vy * 2.5); ctx.stroke();
       }
+      if (many) for (var b = 0; b < NB * 2; b++) {
+        var q = buckets[b];
+        if (!q.length) continue;
+        ctx.strokeStyle = color(((b % NB) + 0.5) / NB, heat);
+        ctx.lineWidth = (b < NB ? 0.9 : 1.5) * q[0].s * dpr;
+        for (var j = 0; j < q.length; j += 40) {   // 40本ずつ描くと、束どうしが重なった所は明るく足し合わされる
+          ctx.beginPath();
+          for (var k = j; k < Math.min(j + 40, q.length); k++) { ctx.moveTo(q[k].x, q[k].y); ctx.lineTo(q[k].x - q[k].vx * 2.5, q[k].y - q[k].vy * 2.5); }
+          ctx.stroke();
+        }
+        q.length = 0;
+      }
+      hotLeft = hot;
     }
     raf = requestAnimationFrame(tick);
   }
 
+  // 押す: 火花の出どころから半径 70〜130px の中（リンクやボタンの上は除く）。0.7秒以内に続けて押すほど熱が多くたまる。
+  // 押した所は文書全体で受ける（要素に click を付けると、iPhone ではその要素全体が灰色に光る）
+  function nearSparks(x, y) {
+    var t = torch.getBoundingClientRect(), dx = x - (t.left + t.width * 0.49), dy = y - (t.top + t.height * 0.58), r = Math.max(70, Math.min(130, t.width * 0.3));
+    return t.height > 0 && dx * dx + dy * dy <= r * r;
+  }
+  // スマホの幅では、ヘッダーの名前のリンク（.hd__name）の箱が横いっぱいに広がって、火花の上にかかる。
+  // トップページではこのリンクは同じページを開き直すだけなので、火花の近くで字の無い所を押したら火花の方に使い、開き直さない（字の上は今まで通り開く）
+  var home = document.querySelector('.hd__name'), stolen = null;
+  var bare = function (u) { return u.split('#')[0].split('?')[0].replace(/index\.html?$/, ''); };
+  var homeHere = !!home && bare(home.href) === bare(location.href);
+  if (homeHere) home.style.webkitTapHighlightColor = 'transparent';   // iPhone で、押すたびにヘッダー全体が灰色に光らないように
+  // (x, y) が el の中の字か画像の上か（字は行ごとの四角で調べ、まわり 6px までは字の上とみなす）
+  function onText(el, x, y) {
+    var tw = document.createTreeWalker(el, 4, null, false), rg = document.createRange(), n, rs, i;
+    var hit = function (b) { return x >= b.left - 6 && x <= b.right + 6 && y >= b.top - 6 && y <= b.bottom + 6; };
+    while ((n = tw.nextNode())) {
+      if (!/\S/.test(n.nodeValue)) continue;
+      rg.selectNodeContents(n); rs = rg.getClientRects();
+      for (i = 0; i < rs.length; i++) if (hit(rs[i])) return true;
+    }
+    rs = el.querySelectorAll('img, svg');
+    for (i = 0; i < rs.length; i++) if (hit(rs[i].getBoundingClientRect())) return true;
+    return false;
+  }
+  var DM = window.DeviceMotionEvent, needAsk = !!(DM && typeof DM.requestPermission === 'function'), askNow = false, asked = false;
+  document.addEventListener('pointerup', function (e) {
+    if ((e.pointerType === 'mouse' && e.button !== 0) || !on || motion.calm() || !nearSparks(e.clientX, e.clientY)) return;
+    var ctl = e.target && e.target.closest && e.target.closest('a, button, input, select, textarea, summary, label, video, [role="button"]');
+    if (ctl && !(ctl === home && homeHere && !onText(home, e.clientX, e.clientY))) return;
+    stolen = ctl ? { t: performance.now(), x: e.clientX, y: e.clientY } : null;
+    var now = performance.now();
+    combo = now - lastTap < 700 ? combo + 1 : 1;
+    lastTap = now;
+    heat = Math.min(HEAT_MAX, heat + 1 + 0.6 * combo);
+    burst += Math.min(160, 20 + 10 * combo);
+    if (needAsk && !asked && combo >= 3 && e.pointerType === 'touch') askNow = true;
+    wake();
+  }, { passive: true });
+  // 火花に使った押し方では、リンクを開かない（押した所の近くで1秒以内に来た click だけを止める。キーボードの Enter では開く）
+  document.addEventListener('click', function (e) {
+    var s = stolen;
+    stolen = null;
+    if (s && performance.now() - s.t < 1000 && Math.abs(e.clientX - s.x) < 24 && Math.abs(e.clientY - s.y) < 24 && e.target.closest && e.target.closest('.hd__name')) e.preventDefault();
+  }, true);
+
+  // 振る: 重力を除いた加速度が 12 m/s² を超えた分だけ熱を足す（歩く程度では足さない）。
+  // iPhone は端末の動きを読むのに許可が要り、指を離したときの処理（touchend）の中でしか聞けないので、火花の近くを続けて3回押したときに1回だけ聞く。
+  // 許可の要らない端末（Android など）では、聞かなくても届く
+  var listening = false, gx = 0, gy = 0, gz = 0, hasG = false;
+  function onShake(e) {
+    if (!on || document.hidden || motion.calm()) return;
+    var a = e.acceleration, g = e.accelerationIncludingGravity, x, y, z;
+    if (a && a.x != null && a.y != null && a.z != null) { x = a.x; y = a.y; z = a.z; }
+    else if (g && g.x != null && g.y != null && g.z != null) {
+      if (!hasG) { gx = g.x; gy = g.y; gz = g.z; hasG = true; }
+      gx += (g.x - gx) * 0.1; gy += (g.y - gy) * 0.1; gz += (g.z - gz) * 0.1;
+      x = g.x - gx; y = g.y - gy; z = g.z - gz;
+    } else return;
+    var m = Math.sqrt(x * x + y * y + z * z);
+    if (m > 12) { heat = Math.min(HEAT_MAX, heat + (m - 12) * 0.06); wake(); }
+  }
+  // 端末の動きは、火花が画面に見えている間だけ読む（電池の節約）
+  function syncShake() {
+    var want = !!DM && on && !document.hidden && !motion.calm();
+    if (want === listening) return;
+    listening = want;
+    if (want) window.addEventListener('devicemotion', onShake); else window.removeEventListener('devicemotion', onShake);
+  }
+  if (needAsk) document.addEventListener('touchend', function () {
+    if (!askNow) return;
+    askNow = false;
+    asked = true;
+    try { var pr = DM.requestPermission(); if (pr && pr.catch) pr.catch(function () { /* 断られたら振る方は届かないだけ */ }); } catch (er) { /* 同上 */ }
+  }, { passive: true });
+
   fit();
   window.addEventListener('resize', fit);
   // 画面の外にあるときは描かない（電池の節約）
-  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { on = es[0].isIntersecting; wake(); }).observe(cv);
-  document.addEventListener('visibilitychange', wake);
-  document.addEventListener('shiba:motion', wake);
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { on = es[0].isIntersecting; wake(); syncShake(); }).observe(cv);
+  document.addEventListener('visibilitychange', function () { wake(); syncShake(); });
+  document.addEventListener('shiba:motion', function () { wake(); syncShake(); });
   wake();
+  syncShake();
 })();

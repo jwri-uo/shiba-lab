@@ -304,6 +304,7 @@ img { max-width: 100%; height: auto; vertical-align: middle; }
 
 /* 火花を描く面（js/fx.js が作る） */
 .fx-sparks { position: absolute; top: 0; right: 0; width: 720px; max-width: 100%; height: 260px; z-index: 5; pointer-events: none; }
+.hd { touch-action: manipulation; }   /* 火花の近くを続けて押したとき、スマホが二度押しで拡大しないように */
 @media (prefers-reduced-motion: reduce) { .cards li:first-child .cards__meta::after { animation: none; } }
 
 
