@@ -323,8 +323,7 @@
   });
 
   /* ---- 2) 火花 ---- */
-  // 動くものは1画面に1つに絞る: すぐ下で計算の画面が動いているページでは、火花は出さない
-  if (document.getElementById('sim') || document.getElementById('lh')) return;
+  // 計算の画面があるページ（研究内容・線状加熱の体験）でも火花は出す
   var torch = document.querySelector('.hd__torch'), page = document.querySelector('.page');
   if (!torch || !page) return;
   var cv = document.createElement('canvas');
@@ -453,7 +452,7 @@
   var DM = window.DeviceMotionEvent, needAsk = !!(DM && typeof DM.requestPermission === 'function'), askNow = false, asked = false;
   document.addEventListener('pointerup', function (e) {
     if ((e.pointerType === 'mouse' && e.button !== 0) || !on || motion.calm() || !nearSparks(e.clientX, e.clientY)) return;
-    var ctl = e.target && e.target.closest && e.target.closest('a, button, input, select, textarea, summary, label, video, [role="button"]');
+    var ctl = e.target && e.target.closest && e.target.closest('a, button, input, select, textarea, summary, label, video, canvas, [role="button"]');   // canvas = 計算の画面を触った分は数えない
     if (ctl && !(ctl === home && homeHere && !onText(home, e.clientX, e.clientY))) return;
     stolen = ctl ? { t: performance.now(), x: e.clientX, y: e.clientY } : null;
     var now = performance.now();
