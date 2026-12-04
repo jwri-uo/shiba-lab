@@ -1,0 +1,41 @@
+name: 公開のやり直し
+
+# 公開（pages build and deployment）は、GitHub 側の処理が止まって 10 分で打ち切られることがある。
+# 2026-12-04 の例: 公開の段が syncing_files のまま止まり、公開の段だけをやり直しても同じ成果物で止まり続けた。
+# 成果物の作り直しから丸ごとやり直すと、いつもどおり 2 分ほどで公開できた。
+# そこで、公開が失敗したら丸ごと自動でやり直す。やり直しは 2 回まで（3 回目も失敗したら人が見る）。
+
+on:
+  workflow_run:
+    workflows: [pages-build-deployment]
+    types: [completed]
+  workflow_dispatch:                   # 動作の確かめ用。公開の run の番号を入れると、その回を丸ごとやり直す
+    inputs:
+      run_id:
+        description: 'やり直す「pages build and deployment」の run の番号'
+        required: true
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  retry:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 最新の main の公開なら、丸ごとやり直す
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+        run: |
+          sha=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq .head_sha)
+          latest=$(gh api "repos/$REPO/commits/main" --jq .sha)
+          if [ "$sha" != "$latest" ]; then
+            echo "この回（${sha:0:7}）の後に新しい commit（${latest:0:7}）があるので、そちらの公開に任せます。"
+            exit 0
+          fi
+          echo "公開の回 $RUN_ID（${sha:0:7}）を、成果物の作り直しから丸ごとやり直します。"
+          gh run rerun "$RUN_ID" -R "$REPO"
