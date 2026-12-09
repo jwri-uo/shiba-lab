@@ -143,7 +143,8 @@
   /* ---- 0) トップの写真: 6秒ごとに次へ（figure に data-sec があればその秒数）。動画（video）も置ける。2枚目以降の写真はページを読み終えてから読み、動画は1つ前の写真を出したときに読む。
      動画が届かないとき（4秒待っても）は、自動の切り替えではその1枚を飛ばす。
      自動の切り替えは、印の左の ⏸ ボタンで止める（押した状態は覚える）。ヘッダーの「動きを止める」では止めない（先生の希望）。
-     端末が「動きを減らす」設定のときは初めから止めておき、▶ で動かせる。止めている間は、押した写真だけをその場で読む ---- */
+     端末が「動きを減らす」設定のときは初めから止めておき、▶ で動かせる。止めている間は、押した写真だけをその場で読む。
+     PC（幅 961px 以上）では写真を一列に並べ、見せている写真を真ん中の枠に、前後の写真を左右に暗く見せて、替えるときは列ごと横に流す（style.css の .hero.is-strip） ---- */
   var reduced = function () { return !!(reduceMq && reduceMq.matches); };
   var heroBox = document.querySelector('.hero__slides');
   var heroSlides = heroBox ? heroBox.querySelectorAll('.hero__slide') : [];
@@ -160,34 +161,31 @@
     var h = '<button type="button" class="hero__play"><i class="fa" aria-hidden="true"></i></button><span class="hero__count" aria-hidden="true"><b></b> / ' + two(n) + '</span><span class="hero__dots">';
     for (i = 0; i < n; i++) h += '<button type="button" class="hero__dot" aria-label="' + (i + 1) + '枚目の写真"></button>';
     nav.innerHTML = h + '</span>';
-    heroBox.parentNode.insertBefore(nav, heroBox.parentNode.querySelector('.hero__menu'));
+    heroBox.parentNode.insertBefore(nav, heroBox.nextSibling);   // 写真のすぐ後ろ（スマホでは写真の下、コピーの上）
     var dots = nav.querySelectorAll('.hero__dot'), num = nav.querySelector('.hero__count b'), play = nav.querySelector('.hero__play');
     var playLabel = function () {
       var t = stopped ? '写真の自動の切り替えを再開する' : '写真の自動の切り替えを止める';
       play.setAttribute('aria-label', t); play.title = t;
       play.firstChild.className = 'fa ' + (stopped ? 'fa-play' : 'fa-pause');
     };
-    // 写真の後ろの背景（data-bg）は、その写真と一緒に読む。PC の幅でしか見えないので、スマホでは読まない
-    var pc = window.matchMedia ? window.matchMedia('(min-width: 961px)') : { matches: true }, bgs = [];
-    var bg = function (k) {
-      var u = heroSlides[k].getAttribute('data-bg');
-      if (!u || !pc.matches) return null;
-      if (!bgs[k]) { bgs[k] = new Image(); bgs[k].src = u; heroSlides[k].style.backgroundImage = 'url("' + u + '")'; }
-      return bgs[k];
-    };
+    var pc = window.matchMedia ? window.matchMedia('(min-width: 961px)') : { matches: true };   // PC の幅（写真を一列に並べて横に流す）
     var img = function (k) {   // k 枚目の写真（動画）を、まだ読んでいなければ読み始める
       var im = heroSlides[k].querySelector('img, video');
-      bg(k);
       if (im && im.hasAttribute('data-src') && !im.getAttribute('src')) {
         if (im.tagName === 'VIDEO') im.preload = 'auto';
         im.src = im.getAttribute('data-src');
       }
       return im;
     };
+    var peek = function (k) {   // PC で左右に暗く見える写真を読む。動画は重いので読まずに、最初のコマの静止画（data-poster）を出す
+      var im = heroSlides[k].querySelector('img, video');
+      if (!im || im.tagName !== 'VIDEO') img(k);
+      else if (im.hasAttribute('data-poster') && !im.getAttribute('poster')) im.poster = im.getAttribute('data-poster');
+    };
     var isVideo = function (k) { var m = heroSlides[k].querySelector('img, video'); return !!m && m.tagName === 'VIDEO'; };
     var ready = function (m) { return !m || (m.tagName === 'VIDEO' ? m.readyState >= 2 : m.complete && !!m.getAttribute('src')); };
-    var preloadAll = function () { for (var j = 0; j < n; j++) if (isVideo(j)) bg(j); else img(j); };   // 動画は重いので、先には読まない
-    if (pc.addEventListener) pc.addEventListener('change', function () { for (var j = 0; j < n; j++) { var m = heroSlides[j].querySelector('img, video'); if (m && m.getAttribute('src')) bg(j); } });   // 窓を広げたとき
+    var preloadAll = function () { for (var j = 0; j < n; j++) if (!isVideo(j)) img(j); };   // 動画は重いので、先には読まない
+    var placeStrip = function () { };   // PC で写真を並べ直す（下の「PC:」で作る）
     var mark = function () {
       for (var j = 0; j < n; j++) {
         heroSlides[j].classList.toggle('is-on', j === cur);
@@ -197,6 +195,7 @@
         if (v) { if (j === cur && !reduced()) { try { v.currentTime = 0; } catch (e) { /* まだ読めていない */ } var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } else v.pause(); }
       }
       num.textContent = two(cur + 1);
+      placeStrip();
     };
     var schedule = function () {
       clearTimeout(timer); timer = 0;
@@ -204,18 +203,17 @@
     };
     // 届くのを待つのは、動画は4秒・写真は10秒まで。回線が途中で止まったときや、iPhone の省電力モードなどで動画を読まないときも、切り替えを止めない
     var WAIT_VIDEO = 4000, WAIT_IMG = 10000, seq = 0;
-    var go = function (k, auto, hops) {   // 写真と背景が届いてから替える（届く前に替えると、一瞬なにも写らない）。auto = 自動で進むとき
+    var go = function (k, auto, hops) {   // 写真が届いてから替える（届く前に替えると、一瞬なにも写らない）。auto = 自動で進むとき
       k = (k % n + n) % n; want = k; hops = hops || 0;
       clearTimeout(timer); timer = 0;   // 待っている間に、自動の切り替えが割り込まないように（替えたあとで schedule が数え直す）
-      var my = ++seq, im = img(k), b = bg(k), left = 1, limit = 0;
+      var my = ++seq, im = img(k), left = 1, limit = 0;
       var video = !!im && im.tagName === 'VIDEO', loadEv = video ? 'loadeddata' : 'load';
       var finish = function () {
         clearTimeout(limit);   // 届かなかったものの待ちを残さない（開いたままのページで、回るたびに増えないように）
         if (im) { im.removeEventListener(loadEv, done); im.removeEventListener('error', done); }
-        if (b) { b.removeEventListener('load', done); b.removeEventListener('error', done); }
         if (my !== seq) return;   // 待っている間に別の写真が選ばれた（または、もう替えた）
         seq++;
-        // 自動のときは、届かなかった動画を飛ばして次へ。印で選んだときは、そのまま出す（PC では後ろの背景に同じ絵が見える）
+        // 自動のときは、届かなかった動画を飛ばして次へ。印で選んだときは、そのまま出す（PC では最初のコマの静止画が見える）
         if (auto && video && !ready(im) && hops < n - 1) { go(k + 1, true, hops + 1); return; }
         cur = k; mark(); img((k + 1) % n); schedule();
       };
@@ -225,7 +223,6 @@
         // iPhone の Safari などは、再生を始めるまで動画を読まない。音を消した動画なので、見せる前から流して読ませる（見せるときに mark が頭へ戻す）
         if (video && !reduced()) { var pr = im.play(); if (pr && pr.catch) pr.catch(function () {}); }
       }
-      if (b && !b.complete) { left++; b.addEventListener('load', done, { once: true }); b.addEventListener('error', done, { once: true }); }
       if (left > 1) limit = setTimeout(finish, video && !ready(im) ? WAIT_VIDEO : WAIT_IMG);
       done();
     };
@@ -253,6 +250,67 @@
       var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
       if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) go(want + (dx < 0 ? 1 : -1));
     }, { passive: true });
+    // PC: 写真を一列に並べ、見せている写真を真ん中の枠に置き、前後の写真を左右に見せる。替えるときは、近い向きへ列ごと流す。
+    // 枠の大きさと位置は style.css が決める（写真の CSS の left が真ん中の枠の左の端、幅が枠の幅）。ここでは、そこから横にずらす量だけを決める
+    var GAP = 14, pos = null, last = -1;   // GAP = 写真と写真のすき間。pos[k] = 写真 k を、真ん中から数えて何枚目の所に置いたか（右が +）
+    var lo = -Math.floor((n - 1) / 2);
+    var wrap = function (o) { return ((o - lo) % n + n) % n + lo; };   // 真ん中の左に (n-1)/2 枚、右に残りを並べる
+    var ring = function (o) { o = (o % n + n) % n; return o > n / 2 ? o - n : o; };   // 近い向きに何枚か（ちょうど半周なら右から来る）
+    var fitStrip = function () {   // 帯を画面の幅いっぱいにする（スクロールバーの幅を除く）。CSS は、これが入るまでは 100vw と、帯が画面の真ん中にある前提で置く
+      hero.style.setProperty('--vw', document.documentElement.clientWidth + 'px');
+      hero.style.setProperty('--x0', (-hero.getBoundingClientRect().left) + 'px');
+    };
+    placeStrip = function () {
+      if (!hero.classList.contains('is-strip')) return;
+      var f0 = heroSlides[0], fl = f0.offsetLeft, step = f0.offsetWidth + GAP, cw = heroBox.clientWidth, start = [], k;
+      if (pos === null) { pos = []; for (k = 0; k < n; k++) pos[k] = wrap(k - cur); }
+      if (cur !== last && last >= 0) {
+        // 列は今、前の行き先から dx だけずれた所に見えている（流れている途中なら 0 でない）
+        var dx = heroSlides[last].getBoundingClientRect().left - heroBox.getBoundingClientRect().left - fl;
+        var mid = cw / 2 - fl - dx, o = 0;   // 画面の真ん中に見えているのは、前の行き先から数えて o 枚目の所（座標は真ん中の枠の左の端から）
+        while (o < n && (o + 1) * step - GAP / 2 <= mid) o++;
+        while (o > -n && o * step - GAP / 2 > mid) o--;
+        var D = o + ring(cur - last - o);   // 新しく真ん中に来る写真を、前の行き先から数えて D 枚目の所から流してくる
+        var s0 = Math.min(-fl - dx, D * step - fl), s1 = Math.max(cw - fl - dx, D * step - fl + cw);   // 流れる間に画面を通る範囲（前の行き先の座標で）
+        for (k = 0; k < n; k++) {
+          var q = k === cur ? D : null, best = Infinity, j, c;
+          if (q === null) for (j = -2; j <= 2; j++) {   // 写真 k を置ける所（n 枚おき）のうち、画面を通る範囲にかかる所
+            c = pos[k] + j * n;
+            if (c * step < s1 && c * step + step - GAP > s0 && Math.abs(c - D) < best) { best = Math.abs(c - D); q = c; }
+          }
+          if (q === null) q = wrap(k - cur) + D;   // 画面を通らない写真は、流れ終わったときに列の端（画面の外）に来る所へ
+          start[k] = q * step + dx;
+          pos[k] = q - D;
+        }
+        // 全部の写真をいったん今の位置で止めてから、同時に流し始める（流れている途中の写真の行き先だけを変えると、列がずれる）
+        for (k = 0; k < n; k++) { heroSlides[k].style.transition = 'none'; heroSlides[k].style.transform = 'translateX(' + start[k].toFixed(2) + 'px)'; }
+        void heroBox.offsetWidth;
+      }
+      for (k = 0; k < n; k++) {
+        var f = heroSlides[k], x = pos[k] * step, x1 = start.length ? start[k] : x;
+        f.style.transition = '';
+        f.style.transform = 'translateX(' + x.toFixed(2) + 'px)';
+        f.classList.toggle('is-side', k !== cur);
+        if (fl + Math.min(x, x1) < cw && fl + Math.max(x, x1) + step - GAP > 0) peek(k);   // 流れる間か、流れたあとに画面にかかる写真は読んでおく
+      }
+      last = cur;
+    };
+    var still = function () { heroBox.classList.add('no-anim'); requestAnimationFrame(function () { requestAnimationFrame(function () { heroBox.classList.remove('no-anim'); }); }); };
+    var layout = function () {   // 開いたとき・窓の大きさを変えたとき（流さずに置き直す）
+      if (pc.matches) {
+        hero.classList.add('is-strip'); fitStrip();
+        pos = null; last = -1; still(); placeStrip();
+      } else if (hero.classList.contains('is-strip')) {   // スマホの幅になったら、並べた位置を消して重ねる（CSS の切り替え）
+        hero.classList.remove('is-strip'); hero.style.removeProperty('--vw'); hero.style.removeProperty('--x0');
+        for (var k = 0; k < n; k++) { heroSlides[k].style.transform = ''; heroSlides[k].style.transition = ''; heroSlides[k].classList.remove('is-side'); }
+      }
+    };
+    Array.prototype.forEach.call(heroSlides, function (f, k) {   // 前後の写真を押すと、その写真へ
+      f.addEventListener('click', function () { if (f.classList.contains('is-side')) go(k); });
+    });
+    var rsz = 0;
+    window.addEventListener('resize', function () { cancelAnimationFrame(rsz); rsz = requestAnimationFrame(layout); });
+    layout();
     document.addEventListener('visibilitychange', schedule);
     document.addEventListener('shiba:motion', function () {   // 端末の「動きを減らす」設定に変わったら止める（ヘッダーのボタンでは何もしない）
       var r = reduced();

@@ -374,7 +374,7 @@ def read_top():
     s = read(TOP_FILE)
     if s is None:
         return None
-    how = '1行に1つ、「ファイルの名前 | 説明」の順に半角の | で区切って書きます。3つ目からは「位置 50% 40%」「スマホ 30% 50%」「10秒」「メニューの左」「全体」を書けます（無くても構いません）。'
+    how = '1行に1つ、「ファイルの名前 | 説明」の順に半角の | で区切って書きます。3つ目からは「位置 50% 40%」「スマホ 30% 50%」「10秒」を書けます（無くても構いません）。'
     items = []
     for no, line in enumerate(s.split(NL), 1):
         line = line.strip()
@@ -395,7 +395,7 @@ def read_top():
         if why:
             problem(TOP_FILE, f'{no} 行目の「{path}」は、{why}。', '写真や動画をもう一度書き出して、同じ名前で img フォルダに入れ直してください。')
             return None
-        opt = {'pos': '', 'sp': '', 'sec': '', 'bg': '', 'whole': False}
+        opt = {'pos': '', 'sp': '', 'sec': ''}
         for o in p[2:]:
             o = re.sub(r'[ 　]+', ' ', unicodedata.normalize('NFKC', o))   # 全角の数字や％も半角にそろえて読む（そろえないと、サイトでは効かない）
             m = re.fullmatch(r'(位置|スマホ) (\d{1,3})% ?(\d{1,3})%', o)
@@ -406,22 +406,7 @@ def read_top():
             if m and 1 <= float(m.group(1)) <= 120:
                 opt['sec'] = m.group(1)
                 continue
-            if o == 'メニューの左':   # PC では写真を右のメニューの左に収め、帯いっぱいにはぼかした背景を敷く（右のメニューに顔や写真がかからない）
-                bg = re.sub(r'\.[^./]+$', '-bg.jpg', path)
-                if not exists(bg) and not in_git(bg):
-                    problem(TOP_FILE, f'{no} 行目は「メニューの左」ですが、ぼかした背景「{bg}」がありません。', '8:3 で作った写真なら「メニューの左」と「全体」を消します（ぼかした背景は、つないだ画像や前からある集合写真のためのものです）。')
-                    return None
-                why = broken(bg)
-                if why:
-                    problem(TOP_FILE, f'{no} 行目の、ぼかした背景「{bg}」は、{why}。', '_guide の 背景を作る.py で背景を作り直して、img フォルダに入れ直してください。')
-                    return None
-                if exists(path) and not media_size(path):   # 縦横が分からないと、背景を写真に重ねる位置が決まらない
-                    problem(TOP_FILE, f'{no} 行目は「メニューの左」ですが、「{path}」の縦横の大きさが読めません。', '写真は JPEG・PNG・WebP、動画は MP4 で書き出し直してください（8:3 で作ったものなら「メニューの左」と「全体」を消します）。')
-                    return None
-                opt['bg'] = bg
-                continue
-            if o == '全体':   # 「メニューの左」の範囲に、写真の全部を入れる（横に長い集合写真など。上下はぼかした背景）
-                opt['whole'] = True
+            if o in ('メニューの左', '全体'):   # 2026-12 までの書き方。今は全部の写真を同じ 2.7:1 の枠に出すので、書いてあっても何もしない
                 continue
             if o:
                 problem(TOP_FILE, f'{no} 行目の「{o}」が読めません。', how)
@@ -508,18 +493,8 @@ def top_html(items):
     """トップの写真の帯の中身。1つ目はすぐ読む（ほかは fx.js がページを読み終えてから読む）"""
     out = []
     for i, (path, alt, opt) in enumerate(items):
-        cls = 'hero__slide' + (' is-on' if i == 0 else '') + (' is-collage' if opt['bg'] else '') + (' is-whole' if opt['whole'] else '')
+        cls = 'hero__slide' + (' is-on' if i == 0 else '')
         fig = f'<figure class="{cls}"'
-        if opt['bg']:
-            # PC では、ぼかした背景（背景を作る.py の決まり事で作ったもの）を写真にぴったり重ねる。そのための写真の縦横比と見せる位置
-            size = media_size(path)
-            px, py = (int(v) / 100 for v in re.findall(r'\d+', opt['pos'])) if opt['pos'] else (.5, .5)
-            fit = [f'--ar: {size[0] / size[1]:.4f}', f'--bx: {px:g}', f'--by: {py:g}'] if size else []
-            if i == 0:   # 1つ目の背景だけすぐ読む（ほかは fx.js が、PC の幅のときだけ data-bg を読む）
-                fit.insert(0, f'background-image: url({opt["bg"]})')
-            else:
-                fig += f' data-bg="{opt["bg"]}"'
-            fig += f' style="{"; ".join(fit)}"' if fit else ''
         if opt['sec']:
             fig += f' data-sec="{opt["sec"]}"'
         style = '; '.join(x for x in (f'--pos: {opt["pos"]}' if opt['pos'] else '', f'--sp: {opt["sp"]}' if opt['sp'] else '') if x)
@@ -528,7 +503,10 @@ def top_html(items):
         a = html.escape(alt)
         if path.lower().endswith(TOP_VIDEO):
             pre = 'auto' if i == 0 else 'none'
-            media = f'<video {src} muted loop playsinline preload="{pre}" aria-label="{a}"{st}></video>'
+            # 最初のコマの静止画（動画の名前-poster.jpg）があれば、PC で左右に暗く見えている間（動画を読む前）はそれを出す
+            poster = re.sub(r'\.[^./]+$', '-poster.jpg', path)
+            pst = f' {"poster" if i == 0 else "data-poster"}="{html.escape(poster)}"' if exists(poster) or in_git(poster) else ''
+            media = f'<video {src} muted loop playsinline preload="{pre}" aria-label="{a}"{pst}{st}></video>'
         else:
             first = ' fetchpriority="high"' if i == 0 else ''
             media = f'<img {src} alt="{a}"{st}{first}>'

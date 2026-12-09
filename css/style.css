@@ -61,54 +61,18 @@ img { max-width: 100%; height: auto; vertical-align: middle; }
 .gn a:hover .fa, .gn a:hover { color: var(--memorial-hi); }
 .gn .is-current a:hover { color: #fff; }
 
-/* 主役: 写真・キャッチコピー・メニュー */
-.hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 300px; min-height: 500px; }
-.hero__slides { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(ellipse 70% 60% at 40% 20%, #18407e, #071636 70%); }
+/* 主役: 写真・キャッチコピー・メニュー
+   写真は PC もスマホも横:縦 = 2.7:1 の枠に出す（形の違う写真は、枠の幅に広げて上下を切る。残す所は index.html の --pos、スマホだけ変えるときは --sp。top.txt の「位置」「スマホ」）。
+   PC: 写真を一列に並べ、見せている写真を真ん中の枠に置き、前後の写真は左右に暗く見せる（fx.js が横に流す）。コピーは写真の左下に重ね、メニューは右の次の写真の上に置く。
+   スマホ: 写真は画面の幅いっぱい。その下に、写真の切り替えの印・コピー・メニュー */
+.hero { position: relative; }
+.hero__slides { position: relative; overflow: hidden; background: #071636; }
 .hero__slide { position: absolute; inset: 0; margin: 0; opacity: 0; transition: opacity .6s ease; }
-.hero__slide.is-on { opacity: 1; }   /* 見せている写真。6秒ごとに fx.js が次へ替える（JavaScript が動かないときは1枚目のまま） */
-.hero__slide img, .hero__slide video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--pos, 50% 50%); filter: saturate(.95) brightness(1.04); }   /* 写真（動画）ごとの見せる位置は、index.html の --pos（スマホは --sp） */
-/* 写真の上の暗さ（下はコピーの後ろ、左右は縁）。写真ごとに持たせて、写真と一緒に入れ替える */
-.hero__slide::after { content: ""; position: absolute; inset: 0;
-  background:
-    linear-gradient(180deg, rgba(6,19,48,.12) 0%, rgba(20,60,140,.04) 35%, rgba(6,19,48,.18) 58%, rgba(6,19,48,.93) 100%),
-    linear-gradient(90deg, rgba(6,19,48,.55) 0%, transparent 14%, transparent 62%, rgba(6,19,48,.45) 100%); }
-.hero__slide.is-light::after { background:   /* 白地の図は、コピーの後ろをもっと暗くして字を読めるように */
-    radial-gradient(ellipse 70% 80% at 0% 100%, rgba(6,19,48,.85), rgba(6,19,48,.5) 45%, transparent 75%),
-    linear-gradient(180deg, rgba(6,19,48,.12) 0%, rgba(20,60,140,.04) 35%, rgba(6,19,48,.18) 58%, rgba(6,19,48,.93) 100%),
-    linear-gradient(90deg, rgba(6,19,48,.55) 0%, transparent 14%, transparent 62%, rgba(6,19,48,.45) 100%); }
-/* 何枚かの写真をつないだ画像（is-collage）は、メニューの左に見える範囲（横:縦 = 1.92:1）に合わせて組み直してある（作り方は Top画像の 組み直し.py）。
-   PC ではメニューの左の範囲に出し、右端はメニューのガラスの下でぼかす（顔はメニューにかけない）。スマホは帯いっぱい（見せる所は --sp）。暗くするのはコピーの後ろだけ */
-.hero__slide.is-collage { background-color: #071636; background-position: center; background-size: cover; background-repeat: no-repeat; }   /* 帯いっぱいに、その画像をぼかした背景（index.html の background-image）を敷き、メニューの後ろにも絵が見えるようにする */
-.hero__slide.is-collage :is(img, video) { display: block; object-position: var(--sp, 50% 50%); }
-@media (min-width: 961px) {
-  /* 右のメニューは、大きさはそのままで、帯の右の外へ --sh だけはみ出させる（画面の余白があるだけ。最大 60px、幅1280では 8px）。
-     メニューの左側は、縦から 20° の斜めのグラデーションで写真になじませる（--gl = その横の長さ）。人の顔にかからない長さと傾きにしてある */
-  .hero { --sh: clamp(0px, (100vw - min(100vw - 40px, 1240px)) / 2 - 12px, 60px); --gl: calc(112px + var(--sh) * .55); }
-  .hero__slides { container-type: inline-size; -webkit-mask: linear-gradient(102deg, rgb(0 0 0 / 1.000) calc(92.62% - 110px * 1), rgb(0 0 0 / 0.980) calc(92.62% - 110px * 0.9167), rgb(0 0 0 / 0.926) calc(92.62% - 110px * 0.8333), rgb(0 0 0 / 0.844) calc(92.62% - 110px * 0.75), rgb(0 0 0 / 0.741) calc(92.62% - 110px * 0.6667), rgb(0 0 0 / 0.624) calc(92.62% - 110px * 0.5833), rgb(0 0 0 / 0.500) calc(92.62% - 110px * 0.5), rgb(0 0 0 / 0.376) calc(92.62% - 110px * 0.4167), rgb(0 0 0 / 0.259) calc(92.62% - 110px * 0.3333), rgb(0 0 0 / 0.156) calc(92.62% - 110px * 0.25), rgb(0 0 0 / 0.074) calc(92.62% - 110px * 0.1667), rgb(0 0 0 / 0.020) calc(92.62% - 110px * 0.08333), rgb(0 0 0 / 0.000) calc(92.62% - 110px * 0)); mask: linear-gradient(102deg, rgb(0 0 0 / 1.000) calc(92.62% - 110px * 1), rgb(0 0 0 / 0.980) calc(92.62% - 110px * 0.9167), rgb(0 0 0 / 0.926) calc(92.62% - 110px * 0.8333), rgb(0 0 0 / 0.844) calc(92.62% - 110px * 0.75), rgb(0 0 0 / 0.741) calc(92.62% - 110px * 0.6667), rgb(0 0 0 / 0.624) calc(92.62% - 110px * 0.5833), rgb(0 0 0 / 0.500) calc(92.62% - 110px * 0.5), rgb(0 0 0 / 0.376) calc(92.62% - 110px * 0.4167), rgb(0 0 0 / 0.259) calc(92.62% - 110px * 0.3333), rgb(0 0 0 / 0.156) calc(92.62% - 110px * 0.25), rgb(0 0 0 / 0.074) calc(92.62% - 110px * 0.1667), rgb(0 0 0 / 0.020) calc(92.62% - 110px * 0.08333), rgb(0 0 0 / 0.000) calc(92.62% - 110px * 0)); }   /* 100cqw = 帯の幅。帯の右端は、はみ出したメニューの後ろに縦の線が見えないよう、斜めにページの地へ溶かす */
-  /* 背景（Top画像の 背景を作る.py で作る）は、写真とまったく同じ絵を左に置いて外側へのばし、縦から 20° の斜めの線から先を少しずつぼかして暗くしたもの。
-     背景の縦横は写真の 1.5 倍で、写真は左の端・上から 1/6 の所にある。これを写真とぴったり同じ大きさ・位置に重ねる（--ar = 写真の横/縦、--bx・--by = 見せる位置。index.html に build.py が書く） */
-  .hero__slide.is-collage { --bw: calc(100cqw - 290px + var(--sh) * .6); --bh: calc(100cqw * .375);   /* 写真の箱の幅と、帯の高さ（8:3） */
-    --dw: max(var(--bw), calc(var(--bh) * var(--ar))); --dh: calc(var(--dw) / var(--ar));   /* 写真が実際に描かれる大きさ（object-fit: cover と同じ） */
-    background-size: calc(var(--dw) * 1.5) calc(var(--dh) * 1.5);
-    background-position: calc((var(--bw) - var(--dw)) * var(--bx)) calc((var(--bh) - var(--dh)) * var(--by) - var(--dh) / 4); }
-  .hero__slide.is-whole { --bw: calc(100cqw - 316px + var(--sh) * .6); --dw: var(--bw); background-position: 0 calc((var(--bh) - var(--dh)) / 2 - var(--dh) / 4); }   /* 全体: 写真は幅いっぱいで、上下の真ん中（右端の人の顔がメニューにかからないよう、少し狭く） */
-  /* 写真は、右上の角を通る 20° の斜めの線までに背景へ入れ替わる（右端ではどの高さでも消えているので、縦の線が出ない）。
-     線の手前では背景も同じ絵なので入れ替わりは見えず、ぼかしは背景の斜めの線からだけ始まる。動画は、動く所が背景の静止画と重ならないよう短く */
-  .hero__slide.is-collage :is(img, video) { width: var(--bw); object-position: var(--pos, 50% 50%); --m: 64px;
-    --fade: linear-gradient(110deg, rgb(0 0 0 / 1.000) calc((var(--bw) - 2px - var(--m) * 1) * 0.9397), rgb(0 0 0 / 0.995) calc((var(--bw) - 2px - var(--m) * 0.9167) * 0.9397), rgb(0 0 0 / 0.965) calc((var(--bw) - 2px - var(--m) * 0.8333) * 0.9397), rgb(0 0 0 / 0.896) calc((var(--bw) - 2px - var(--m) * 0.75) * 0.9397), rgb(0 0 0 / 0.790) calc((var(--bw) - 2px - var(--m) * 0.6667) * 0.9397), rgb(0 0 0 / 0.653) calc((var(--bw) - 2px - var(--m) * 0.5833) * 0.9397), rgb(0 0 0 / 0.500) calc((var(--bw) - 2px - var(--m) * 0.5) * 0.9397), rgb(0 0 0 / 0.347) calc((var(--bw) - 2px - var(--m) * 0.4167) * 0.9397), rgb(0 0 0 / 0.210) calc((var(--bw) - 2px - var(--m) * 0.3333) * 0.9397), rgb(0 0 0 / 0.104) calc((var(--bw) - 2px - var(--m) * 0.25) * 0.9397), rgb(0 0 0 / 0.035) calc((var(--bw) - 2px - var(--m) * 0.1667) * 0.9397), rgb(0 0 0 / 0.005) calc((var(--bw) - 2px - var(--m) * 0.08333) * 0.9397), rgb(0 0 0 / 0.000) calc((var(--bw) - 2px - var(--m) * 0) * 0.9397));
-    -webkit-mask: var(--fade); mask: var(--fade); }
-  .hero__slide.is-collage video { --m: 40px; }
-  .hero__slide.is-whole :is(img, video) { position: absolute; left: 0; top: 50%; height: auto; max-height: 100%; translate: 0 -50%; object-fit: contain;
-    --fade-tb: linear-gradient(180deg, rgb(0 0 0 / 0.000) 0px, rgb(0 0 0 / 0.005) 2px, rgb(0 0 0 / 0.035) 4px, rgb(0 0 0 / 0.104) 6px, rgb(0 0 0 / 0.210) 8px, rgb(0 0 0 / 0.347) 10px, rgb(0 0 0 / 0.500) 12px, rgb(0 0 0 / 0.653) 14px, rgb(0 0 0 / 0.790) 16px, rgb(0 0 0 / 0.896) 18px, rgb(0 0 0 / 0.965) 20px, rgb(0 0 0 / 0.995) 22px, rgb(0 0 0 / 1.000) 24px, rgb(0 0 0 / 1.000) calc(100% - 24px), rgb(0 0 0 / 0.995) calc(100% - 22px), rgb(0 0 0 / 0.965) calc(100% - 20px), rgb(0 0 0 / 0.896) calc(100% - 18px), rgb(0 0 0 / 0.790) calc(100% - 16px), rgb(0 0 0 / 0.653) calc(100% - 14px), rgb(0 0 0 / 0.500) calc(100% - 12px), rgb(0 0 0 / 0.347) calc(100% - 10px), rgb(0 0 0 / 0.210) calc(100% - 8px), rgb(0 0 0 / 0.104) calc(100% - 6px), rgb(0 0 0 / 0.035) calc(100% - 4px), rgb(0 0 0 / 0.005) calc(100% - 2px), rgb(0 0 0 / 0.000) calc(100% - 0px));
-    -webkit-mask: var(--fade), var(--fade-tb); -webkit-mask-composite: source-in; mask: var(--fade), var(--fade-tb); mask-composite: intersect; }   /* 全体: 上下の縁も 24px で消す（横の線を出さない） */
-}
-.hero__slide.is-collage::after { background: radial-gradient(ellipse 66% 80% at 0% 100%, rgba(6,19,48,.9), rgba(6,19,48,.55) 45%, transparent 78%); }
-@media (max-width: 960px) { .hero__slide.is-collage::after { background: linear-gradient(180deg, transparent 32%, rgba(6,19,48,.62) 52%, rgba(6,19,48,.92) 78%); } }   /* スマホはコピーが帯の幅いっぱいに重なるので、下半分を暗く */
-/* 左端の斜めの暗い帯と光る縁（つないだ画像のときは、画像の角を隠さないよう消す） */
-.hero__edge { position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; width: 70px; background: linear-gradient(90deg, rgba(6,19,48,.95), rgba(6,19,48,.6)); clip-path: polygon(0 0, 100% 0, 0 55%); transition: opacity .6s ease; }
-.hero:has(.is-collage.is-on) .hero__edge { opacity: 0; }
+.hero__slide.is-on { opacity: 1; }   /* 見せている写真。fx.js が替える（JavaScript が動かないときは1枚目のまま） */
+.hero__slide img, .hero__slide video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--pos, 50% 50%); filter: saturate(.95) brightness(1.04); }
 .hero__slides, .hero__copy { touch-action: pan-y pinch-zoom; }   /* 写真の上で横に払ったら、ブラウザの「戻る」ではなく写真の切り替えにする（縦のスクロールと拡大はそのまま） */
-@media (prefers-reduced-motion: reduce) { .hero__slide, .hero__edge { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .hero__slide { transition: none; } }
+
 /* 写真の切り替え（fx.js が置く）: 自動の切り替えを止めるボタン、何枚目かの数字、押すとその写真に替わる印 */
 .hero__nav { position: absolute; z-index: 3; right: 0; bottom: 26px; display: flex; align-items: center; gap: 6px; }   /* PC は右端に寄せる（左の端は、メニューの左の画像のぼかした所に少しかかる） */
 @media (min-width: 961px) { .hero__nav::before { content: ""; position: absolute; inset: 3px 8px; z-index: -1; border-radius: 12px; background: rgba(6, 19, 48, .5); box-shadow: 0 0 20px 12px rgba(6, 19, 48, .5); pointer-events: none; } }   /* 白い写真の後ろでも数字と印が読めるよう、後ろをふんわり暗くする（縁は出さない） */
@@ -138,15 +102,52 @@ img { max-width: 100%; height: auto; vertical-align: middle; }
 .hero__menu a .fa { font-size: 15px; color: #dbe9ff; }
 .hero__menu a::after { content: "\f054"; font-family: FontAwesome; margin-left: auto; font-size: 11px; color: var(--sub); }
 .hero__menu a:hover { color: var(--memorial-hi); }
-@media (min-width: 961px) {   /* PC: 帯の右へはみ出させ、ガラスは左へ 200px のばした ::before に移して、左側を斜めになめらかに消す（線を出さない）。明るい写真の上でも読めるよう、文字のまわりを暗くする */
-  .hero__menu { margin-left: calc(22px + var(--sh)); margin-right: calc(-1 * var(--sh)); border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; pointer-events: none; }
-  .hero__menu::before { content: ""; position: absolute; z-index: -1; inset: -22px 0 calc(-1 * var(--mb, 70px)) -200px; background: rgba(5, 16, 40, .6); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
-    --g: linear-gradient(101.62deg, rgb(0 0 0 / 0.000) calc((282.9px - var(--gl) * 1) * 0.9795), rgb(0 0 0 / 0.020) calc((282.9px - var(--gl) * 0.9167) * 0.9795), rgb(0 0 0 / 0.074) calc((282.9px - var(--gl) * 0.8333) * 0.9795), rgb(0 0 0 / 0.156) calc((282.9px - var(--gl) * 0.75) * 0.9795), rgb(0 0 0 / 0.259) calc((282.9px - var(--gl) * 0.6667) * 0.9795), rgb(0 0 0 / 0.376) calc((282.9px - var(--gl) * 0.5833) * 0.9795), rgb(0 0 0 / 0.500) calc((282.9px - var(--gl) * 0.5) * 0.9795), rgb(0 0 0 / 0.624) calc((282.9px - var(--gl) * 0.4167) * 0.9795), rgb(0 0 0 / 0.741) calc((282.9px - var(--gl) * 0.3333) * 0.9795), rgb(0 0 0 / 0.844) calc((282.9px - var(--gl) * 0.25) * 0.9795), rgb(0 0 0 / 0.926) calc((282.9px - var(--gl) * 0.1667) * 0.9795), rgb(0 0 0 / 0.980) calc((282.9px - var(--gl) * 0.08333) * 0.9795), rgb(0 0 0 / 1.000) calc((282.9px - var(--gl) * 0) * 0.9795)); --r: linear-gradient(270deg, rgb(0 0 0 / 0.000) 0px, rgb(0 0 0 / 0.020) 5.833px, rgb(0 0 0 / 0.074) 11.67px, rgb(0 0 0 / 0.156) 17.5px, rgb(0 0 0 / 0.259) 23.33px, rgb(0 0 0 / 0.376) 29.17px, rgb(0 0 0 / 0.500) 35px, rgb(0 0 0 / 0.624) 40.83px, rgb(0 0 0 / 0.741) 46.67px, rgb(0 0 0 / 0.844) 52.5px, rgb(0 0 0 / 0.926) 58.33px, rgb(0 0 0 / 0.980) 64.17px, rgb(0 0 0 / 1.000) 70px);
-    -webkit-mask: var(--g), var(--r); -webkit-mask-composite: source-in; mask: var(--g), var(--r); mask-composite: intersect; }   /* ガラスは帯の上の端から下の端まで（上下の縁に横の線を出さない）。右の端もページの地へ消す */
-  .hero__menu::after { content: ""; position: absolute; inset: 0 0 0 -200px; border: 1px solid var(--line); border-left: 0;
-    -webkit-mask: linear-gradient(101.62deg, rgb(0 0 0 / 0.000) calc((278.4px - var(--gl) * 1) * 0.9795), rgb(0 0 0 / 0.020) calc((278.4px - var(--gl) * 0.9167) * 0.9795), rgb(0 0 0 / 0.074) calc((278.4px - var(--gl) * 0.8333) * 0.9795), rgb(0 0 0 / 0.156) calc((278.4px - var(--gl) * 0.75) * 0.9795), rgb(0 0 0 / 0.259) calc((278.4px - var(--gl) * 0.6667) * 0.9795), rgb(0 0 0 / 0.376) calc((278.4px - var(--gl) * 0.5833) * 0.9795), rgb(0 0 0 / 0.500) calc((278.4px - var(--gl) * 0.5) * 0.9795), rgb(0 0 0 / 0.624) calc((278.4px - var(--gl) * 0.4167) * 0.9795), rgb(0 0 0 / 0.741) calc((278.4px - var(--gl) * 0.3333) * 0.9795), rgb(0 0 0 / 0.844) calc((278.4px - var(--gl) * 0.25) * 0.9795), rgb(0 0 0 / 0.926) calc((278.4px - var(--gl) * 0.1667) * 0.9795), rgb(0 0 0 / 0.980) calc((278.4px - var(--gl) * 0.08333) * 0.9795), rgb(0 0 0 / 1.000) calc((278.4px - var(--gl) * 0) * 0.9795)); mask: linear-gradient(101.62deg, rgb(0 0 0 / 0.000) calc((278.4px - var(--gl) * 1) * 0.9795), rgb(0 0 0 / 0.020) calc((278.4px - var(--gl) * 0.9167) * 0.9795), rgb(0 0 0 / 0.074) calc((278.4px - var(--gl) * 0.8333) * 0.9795), rgb(0 0 0 / 0.156) calc((278.4px - var(--gl) * 0.75) * 0.9795), rgb(0 0 0 / 0.259) calc((278.4px - var(--gl) * 0.6667) * 0.9795), rgb(0 0 0 / 0.376) calc((278.4px - var(--gl) * 0.5833) * 0.9795), rgb(0 0 0 / 0.500) calc((278.4px - var(--gl) * 0.5) * 0.9795), rgb(0 0 0 / 0.624) calc((278.4px - var(--gl) * 0.4167) * 0.9795), rgb(0 0 0 / 0.741) calc((278.4px - var(--gl) * 0.3333) * 0.9795), rgb(0 0 0 / 0.844) calc((278.4px - var(--gl) * 0.25) * 0.9795), rgb(0 0 0 / 0.926) calc((278.4px - var(--gl) * 0.1667) * 0.9795), rgb(0 0 0 / 0.980) calc((278.4px - var(--gl) * 0.08333) * 0.9795), rgb(0 0 0 / 1.000) calc((278.4px - var(--gl) * 0) * 0.9795)); }   /* 枠の線（上・下・右）。左へ行くほど消える */
-  .hero__menu li { border-bottom-color: transparent; border-image: linear-gradient(90deg, transparent 20px, rgba(243, 247, 253, .14) 110px) 1; }
-  .hero__menu a { padding-left: 80px; pointer-events: auto; text-shadow: 0 1px 2px rgba(3, 10, 28, .9), 0 0 8px rgba(3, 10, 28, .8); }
+
+@media (min-width: 961px) {
+  /* 枠の大きさと位置。--vw = 画面の幅（スクロールバーを除く。fx.js が入れる。入る前は 100vw）。位置は画面の左の端から。
+     写真の枠の幅 --wf は、左右に 250px ずつ（右はメニューの幅）残して 986px まで。画面が 1256px より狭いときは、左の前の写真を細くして（40px まで）右のメニューの幅を保つ。
+     枠の高さ --fh は幅 ÷ 2.7。ただし 280px より低くはしない（メニューの8行が詰まりすぎないよう。そのときだけ枠は 2.7:1 より少し縦長） */
+  .hero { --cw: var(--vw, 100vw); --wf: max(min(986px, var(--cw) - 500px), min(756px, var(--cw) - 304px));
+    --fl: min((var(--cw) - var(--wf)) / 2, var(--cw) - var(--wf) - 250px); --fh: max(var(--wf) / 2.7004, 280px);
+    --x0: calc(50% - var(--cw) / 2);   /* 画面の左の端（帯の左の端から） */
+    --mh: calc(var(--fh) - 72px);   /* メニューの高さ（上は 10px、下は写真の切り替えの印の分 62px あける） */
+    --mw: min(300px, var(--cw) - var(--fl) - var(--wf) - 14px - var(--mh) * .15838);   /* メニューの幅。9° の斜めで上へ行くほど右へずれる分（高さ × tan 9°）を引いて、画面の右の端から 10px 内に収める */
+    display: block; height: calc(var(--fh) + 4px); }
+  .hero__slides { position: absolute; top: 0; left: var(--x0); width: var(--cw); height: 100%; background: none; --fade: clamp(0px, var(--fl) - 4px, 60px);   /* 画面の左右の端は --fade でぼかす（見せている写真にはかけない） */
+    -webkit-mask: linear-gradient(90deg, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent); mask: linear-gradient(90deg, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent); }
+  .hero__slide { inset: auto; top: 4px; left: var(--fl); width: var(--wf); height: var(--fh); }
+  .hero__slide :is(img, video) { -webkit-mask: linear-gradient(90deg, transparent, #000 6px, #000 calc(100% - 6px), transparent); mask: linear-gradient(90deg, transparent, #000 6px, #000 calc(100% - 6px), transparent); }   /* 写真の左右の端は 6px で溶かす（縦の線を出さない） */
+  /* fx.js が動くと（is-strip）、全部の写真を一列に並べて横に流す（真ん中の枠からずらす量を fx.js が transform で決める）。前後の写真は暗く、押すとその写真へ */
+  .hero.is-strip .hero__slide { opacity: 1; cursor: pointer; transition: transform .8s cubic-bezier(.4, .1, .2, 1); }
+  .hero.is-strip .hero__slide.is-on { cursor: auto; }
+  /* 前後の写真は、上に紺の幕をかけて暗くする（filter で暗くすると、動画の最初のコマの静止画が暗くならないことがある） */
+  .hero.is-strip .hero__slide::after { content: ""; position: absolute; inset: 0; background: rgba(5, 14, 36, .68); opacity: 0; transition: opacity .8s; pointer-events: none;
+    -webkit-mask: linear-gradient(90deg, transparent, #000 6px, #000 calc(100% - 6px), transparent); mask: linear-gradient(90deg, transparent, #000 6px, #000 calc(100% - 6px), transparent); }
+  .hero.is-strip .hero__slide.is-side::after { opacity: 1; }
+  .hero__slides.no-anim .hero__slide, .hero__slides.no-anim .hero__slide::after { transition: none; }   /* 開いた直後と、窓の大きさを変えたときは流さない */
+  @media (prefers-reduced-motion: reduce) { .hero.is-strip .hero__slide, .hero.is-strip .hero__slide::after { transition: none; } }
+  /* コピー: 真ん中の写真の枠の左下に1行で重ねる。字の後ろだけ暗くする（白い図の上でも読めるように）。押すと下の写真へ（何もしない） */
+  .hero__copy { position: absolute; z-index: 2; left: calc(var(--x0) + var(--fl)); top: 4px; width: var(--wf); height: var(--fh); box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 24px 16px 28px; pointer-events: none; }
+  .hero__copy::before { content: ""; position: absolute; z-index: -1; inset: 0; background: radial-gradient(ellipse 64% 44% at 28% 100%, rgba(6,19,48,.74), rgba(6,19,48,.42) 55%, rgba(6,19,48,0)); }
+  .hero__lead { margin: 0 0 6px; font-size: clamp(19px, var(--wf) / 33, 30px); line-height: 1.3; white-space: nowrap; text-shadow: 0 2px 14px rgba(0,0,0,.7), 0 0 3px rgba(3,10,28,.6); }
+  .hero__lead br, .hero__en br { display: none; }   /* 2行の文を1行に */
+  .hero__lead span { margin-right: .55em; }
+  .hero__en { font-size: 10px; letter-spacing: .2em; line-height: 1.6; white-space: nowrap; text-shadow: 0 1px 4px rgba(3,10,28,.9); }
+  .hero__en span { margin-right: .5em; }
+  .hero__en span::after { display: none; }
+  /* メニュー: 右の次の写真の上に、今までと同じ斜め（9°）のガラス。下の左の角を写真の枠の右の端の 4px 右に止め、上へ行くほど右へ */
+  .hero__menu { position: absolute; z-index: 2; left: calc(var(--x0) + var(--fl) + var(--wf) + 4px); top: 14px; width: var(--mw); height: var(--mh); margin: 0; transform-origin: 0 100%; border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; pointer-events: none; }
+  .hero__menu::before { content: ""; position: absolute; z-index: -1; inset: 0; background: rgba(5, 16, 40, .6); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+    -webkit-mask: linear-gradient(90deg, transparent, #000 34px); mask: linear-gradient(90deg, transparent, #000 34px); }   /* ガラスの左の端は透明にして、下の写真になじませる */
+  .hero__menu::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--line); border-left: 0; -webkit-mask: linear-gradient(90deg, transparent 8px, #000 50%); mask: linear-gradient(90deg, transparent 8px, #000 50%); }   /* 枠の線（上・下・右）。左へ行くほど消える */
+  .hero__menu ul { display: flex; flex-direction: column; height: 100%; box-sizing: border-box; }   /* 8つを高さいっぱいに均等に */
+  .hero__menu li { flex: 1; display: flex; border-bottom-color: transparent; border-image: linear-gradient(90deg, transparent 20px, rgba(243, 247, 253, .14) 110px) 1; }
+  .hero__menu a { flex: 1; gap: 10px; padding: 0 12px 0 22px; font-size: min(14px, (var(--mw) - 76px) / 9); white-space: nowrap; pointer-events: auto; text-shadow: 0 1px 2px rgba(3, 10, 28, .9), 0 0 8px rgba(3, 10, 28, .8); }   /* 9字の題名（研究室メンバー紹介など）が1行に入る字の大きさ */
+  /* 写真の切り替えの印: メニューの下、写真の枠の右から、メニューの上の右の角の真下まで（右に寄せる） */
+  .hero__nav { left: calc(var(--x0) + var(--fl) + var(--wf) + 14px); top: calc(var(--fh) - 46px); right: auto; bottom: auto; width: calc(var(--mw) + var(--mh) * .15838 - 10px); justify-content: flex-end; container-type: inline-size; }
+  .hero__dot { width: 20px; }
+  @container (max-width: 295px) { .hero__count { display: none; } }   /* 狭いときは、何枚目かの数字を出さない（止めるボタンと印だけ） */
+  .hero ~ .tiles { margin-top: 6px; }   /* タイルは写真の帯の下に（帯に重ねない） */
 }
 
 /* 5枚のタイル */
@@ -204,11 +205,10 @@ img { max-width: 100%; height: auto; vertical-align: middle; }
   .gn a { height: 42px; padding: 0 12px; font-size: 13px; }
   .gn .is-current a { padding: 0 22px; }
   .hero { display: block; min-height: 0; }
-  .hero__slides { position: relative; aspect-ratio: 4 / 3; }
+  .hero__slides { margin: 0 -12px; aspect-ratio: 2.7004; }   /* 写真は画面の幅いっぱいの横長（2.7:1。旧サイトと同じ形） */
   .hero__slide img, .hero__slide video { object-position: var(--sp, var(--pos, 50% 50%)); }
-  .hero__nav { position: static; justify-content: flex-start; gap: 8px; margin-top: 8px; }   /* スマホは左から、止めるボタン・何枚目か・印 */
-  .hero__edge { display: none; }
-  .hero__copy { position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 4 / 3; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 14px 16px; box-sizing: border-box; }
+  .hero__nav { position: static; justify-content: center; gap: 8px; margin-top: 8px; }   /* スマホは写真のすぐ下の真ん中に、止めるボタン・何枚目か・印 */
+  .hero__copy { padding: 14px 0 0; text-align: center; }   /* コピーは写真の下（2026-12 先生「横長写真を使う場合には、その下でも良い」） */
   .hero__lead { font-size: 22px; margin-bottom: 8px; }
   .hero__en { font-size: 11px; letter-spacing: .12em; }
   .hero__en span::after { display: none; }
@@ -389,15 +389,6 @@ html { overflow-x: hidden; }
 
 
 /* ===== ここから案K（体験版）で足した分 ===== */
-/* 写真の上のメニュー（タイルに無い8ページ）を高さいっぱいに均等に並べる。
-   画面が低いときは写真を低くして、下のタイルまで最初の画面に入れる */
-@media (min-width: 961px) {
-  .hero { min-height: 0; aspect-ratio: 8 / 3; }   /* 写真の帯は横:縦 = 8:3（先生が写真と動画をこの形で用意する） */
-  .hero__menu ul { display: flex; flex-direction: column; height: 100%; box-sizing: border-box; }
-  .hero__menu li { flex: 1; display: flex; }
-  .hero__menu a { flex: 1; font-size: 14px; }
-}
-
 /* 動くものは1画面に1つに絞る: 光の筋の明滅、「最新」の点滅、流れる文字を止める */
 .beam, .cards li:first-child .cards__meta::after, .ticker__row { animation: none; }
 
@@ -441,18 +432,6 @@ html { overflow-x: hidden; }
 /* 高さの低い画面（小さめのノートパソコン）では上を詰めて、タイルの題名まで最初の画面に入れる */
 @media (min-width: 961px) and (max-height: 760px) {
   .hd { padding: 10px 0 24px; }
-  .hero { min-height: 300px; }
-  .hero__lead { font-size: 34px; margin-bottom: 12px; }
-  .hero__copy { padding-bottom: 30px; }
-  .hero__menu { margin-bottom: 58px; --mb: 58px; }   /* 下に、写真の切り替えの印（.hero__nav）を置く分をあける */
-  .hero__menu a { padding-top: 2px; padding-bottom: 2px; font-size: 13px; }
-}
-/* トップの写真とコピーの重なり: 幅 961〜1100px は写真が低くなるので、コピーを小さくして下げる */
-@media (min-width: 961px) and (max-width: 1100px) {
-  .hero__lead { font-size: 34px; margin-bottom: 12px; }
-  .hero__copy { padding-bottom: 30px; }
-  .hero__menu { margin-bottom: 60px; --mb: 60px; }   /* 8:3 の帯は低いので、メニューを詰めて、下の写真の切り替えの列にかからないようにする */
-  .hero__menu a { padding-top: 1px; padding-bottom: 1px; font-size: 13px; }
 }
 
 /* ===== 下層ページの本文。枠と色はトップと同じにして、読む所だけ落ち着かせる ===== */
@@ -640,6 +619,7 @@ html { overflow-x: hidden; }
 
 /* メンバー紹介: 写真を全員同じ大きさにそろえる（お知らせ一覧の画像と同じ幅） */
 .doc--member td:first-child { width: 160px; }
+.doc--member h5 { word-break: keep-all; overflow-wrap: anywhere; }   /* 「名前　役職・所属」は、狭い画面では間の空白で折る（坪郷研 / 究室 のように語の途中で折らない） */
 .doc--member td:first-child img { display: block; width: 160px; height: 200px; max-width: none; margin: 0; object-fit: cover; object-position: 50% 18%; }
 @media (max-width: 960px) {
   .doc--member table { min-width: 0; }
