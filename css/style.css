@@ -729,3 +729,44 @@ body { line-break: strict; }
 .ft p { word-break: keep-all; overflow-wrap: anywhere; }
 /* お知らせの記事の写真は、縦長でも画面の高さの80%まで（同じ大きさの写真が同じ大きさで並ぶ） */
 .doc:has(> .news__title) img { max-height: 80vh; width: auto; }
+
+/* ===== 隠れた仕掛けと体験（2026-12 に足した分） ===== */
+/* 読み終わり（ページの一番下まで送った）: アークが止まって端にクレーターが残り、ビードが冷えて青くなる（js/fx.js が is-done を付ける） */
+.weldbar em { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(var(--p, 0)); background: linear-gradient(90deg, #1b4fa8, #4ea0ff); opacity: 0; }
+.weldbar.is-done b { box-shadow: none; }
+.weldbar.is-done em { animation: wb-cool 3.4s ease-in forwards; }
+.weldbar::before { content: ""; position: absolute; z-index: 1; right: 0; top: 0; bottom: 0; width: 12%; opacity: 0; }
+.weldbar.is-done::before { animation: wb-glow 3.4s ease-out forwards; }
+.weldbar.is-done::after { content: ""; position: absolute; z-index: 2; right: 0; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle, #252d3b 0 30%, #9aa8bc 42% 62%, rgba(154,168,188,0) 72%); }
+@keyframes wb-cool { 0%, 25% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes wb-glow { 0% { opacity: 1; background: #fff; box-shadow: 0 0 14px #ffd27a; } 20% { opacity: 1; background: #ffd27a; box-shadow: 0 0 12px #ffb347; } 50% { opacity: 1; background: #ff8a3d; box-shadow: 0 0 6px #ff7a2a; } 80% { opacity: .7; background: #b8402a; box-shadow: none; } 100% { opacity: 0; background: #4ea0ff; } }
+.is-still .weldbar.is-done em { animation: none; opacity: 1; }
+.is-still .weldbar.is-done::before { animation: none; }
+/* 火花が日付で変わる日に一度だけ出す一言（js/fx.js が置く） */
+.fx-note { position: absolute; z-index: 6; right: 20px; top: 46px; max-width: min(320px, 72vw); margin: 0; padding: 6px 12px; border: 1px solid var(--line); background: rgba(5,16,40,.86); font-size: 12.5px; line-height: 1.6; color: #e6eefa; opacity: 0; transition: opacity .6s; pointer-events: none; }
+.fx-note.is-on { opacity: 1; }
+@media (max-width: 960px) { .fx-note { right: 12px; } }
+/* 線状加熱の体験: 手で焼いた線の入熱のグラフ */
+.lh__graph { position: relative; height: 130px; margin-top: 10px; border: 1px solid var(--line); background: linear-gradient(180deg, #081a40, #050f28); }
+.lh__graph canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* 体験の一覧（taiken.html）と、各体験のページ */
+.tk__lead { margin: 0 0 20px; font-size: 14.5px; }
+.tk__cards li:first-child a { border-color: rgba(109,182,255,.55); box-shadow: 0 0 16px rgba(47,127,232,.18); }
+.tk__cards li:first-child a:hover { border-color: var(--memorial-hi); box-shadow: 0 0 22px rgba(109,182,255,.4); }
+.tk__cards li:first-child .cards__meta::after { content: none; }
+.tk__cards .cards__ttl b { display: block; margin-bottom: 2px; font-size: 16px; color: #fff; }
+.tk__box { height: auto; max-width: 760px; }
+.tk__box canvas { position: relative; height: auto; cursor: pointer; touch-action: pan-y; }
+.tk__box--drag canvas { touch-action: none; }
+.js-tk .lh__bar { display: flex; }
+.lh__bar label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.lh__bar input[type="range"] { width: 150px; accent-color: #4ea0ff; }
+.tk__out { min-height: 1.7em; margin: 10px 0 0; font-size: 14px; font-weight: 700; }
+.tk__out .ok { color: #9fe8a8; }
+.tk__out .ng { color: #ffb36b; }
+.tk__back { margin: 26px 0 0; font-size: 14px; }
+.tk__back .fa { margin-right: 6px; }
+/* 404: き裂を溶接でつなぐ */
+.e404 { max-width: 720px; margin: 0 0 18px; }
+.e404 canvas { display: block; width: 100%; border: 1px solid var(--line); cursor: crosshair; touch-action: none; }
+.e404__out { margin: 8px 0 0; font-size: 13.5px; color: var(--sub); }

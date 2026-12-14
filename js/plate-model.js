@@ -19,7 +19,11 @@
     along: 0.15,   // 加熱線に沿う向きの曲げの割合（またぐ向きを 1 として）
     expand: 0.03,  // 加熱中の、逆向きの一時的な曲げの強さ
     gdecay: 0.96,  // 表と裏の温度差が消えていく速さ
-    tcold: 0.06    // ここまで冷えたら、残る曲げを確定する
+    tcold: 0.06,   // ここまで冷えたら、残る曲げを確定する
+    qover: 4.9,    // 1回の加熱で升目が受けた熱の合計がこれを超えると、板の裏まで熱くなって曲がりが減る（焼きすぎ）。
+                   // 機械の速さ（0.12 格子/ステップ）で線の中心が受けるのは約 4.3 なので、機械の加熱には効かない
+    qdrop: 0.5,    // 焼きすぎの割合（qover の何倍か − 1）1 あたりに減る曲がりの割合
+    qmin: 0.35     // 焼きすぎても、曲がりはこの割合までしか減らさない
   };
   var FACT = {};   // 板の式の分解。格子の大きさが同じなら使い回す
 
@@ -59,6 +63,7 @@
     this.T = f32(); this.T2 = f32();   // 温度
     this.G = f32();                    // 表と裏の温度差（表から加熱すると正）。加熱中の一時的な曲げのもと
     this.Tm = f32();                   // いまの加熱で達した最高温度
+    this.Q = f32();                    // いまの加熱で受けた熱の合計（焼きすぎの判定に使う）
     this.side = new Int8Array(n);      // その加熱がどちらの面からか（表 +1、裏 -1）
     this.Cxx = f32(); this.Cyy = f32(); this.Cxy = f32();   // その加熱で曲がる向き（加熱線の向きから決まる）
     this.Kxx = f32(); this.Kyy = f32(); this.Kxy = f32();   // 冷えて残った固有曲率（正 = 表の側へ折れる）
@@ -93,6 +98,7 @@
             side[k] = sd; this.Cxx[k] = cxx; this.Cyy[k] = cyy; this.Cxy[k] = cxy;
           }
           T2[k] = Math.min(1.25, T2[k] + q);
+          this.Q[k] += q;
           G[k] = Math.max(-1.25, Math.min(1.25, G[k] + sd * q));
         }
       }
@@ -104,19 +110,25 @@
       if (t > m) m = Tm[k] = t;
       if (t < P.tcold) { this.commit(k); m = 0; }   // 冷えきったら確定する
       if (m > 0) hot++;
-      this.pend[k] = m > tc ? side[k] * a * (m - tc) * (1 - t / m) : 0;
+      this.pend[k] = m > tc ? side[k] * a * (m - tc) * (1 - t / m) * this.soak(k) : 0;
     }
     this.hot = hot; this.steps++;
+  };
+
+  // 升目 k の焼きすぎによる曲がりの割合（1 = 減らない）
+  PlateModel.prototype.soak = function (k) {
+    var P = this.P, r = this.Q[k] / P.qover;
+    return r <= 1 ? 1 : Math.max(P.qmin, 1 - P.qdrop * (r - 1));
   };
 
   // 升目 k の、まだ確定していない曲げを、残る固有曲率に足し込む
   PlateModel.prototype.commit = function (k) {
     var e = this.Tm[k] - this.P.tcrit;
     if (e > 0 && this.side[k]) {
-      e *= this.side[k] * this.P.shrink;
+      e *= this.side[k] * this.P.shrink * this.soak(k);
       this.Kxx[k] += e * this.Cxx[k]; this.Kyy[k] += e * this.Cyy[k]; this.Kxy[k] += e * this.Cxy[k];
     }
-    this.Tm[k] = 0;
+    this.Tm[k] = 0; this.Q[k] = 0;
   };
 
   // いまの固有曲率に対する、板のたわみを求める
@@ -157,7 +169,7 @@
     this.solve();
   };
 
-  var KEEP = ['T', 'G', 'Tm', 'side', 'Cxx', 'Cyy', 'Cxy', 'Kxx', 'Kyy', 'Kxy'];
+  var KEEP = ['T', 'G', 'Tm', 'Q', 'side', 'Cxx', 'Cyy', 'Cxy', 'Kxx', 'Kyy', 'Kxy'];
   PlateModel.prototype.save = function () {
     var o = {}, self = this;
     KEEP.forEach(function (f) { o[f] = self[f].slice(); });

@@ -58,7 +58,7 @@ DESCRIPTION = '大阪大学 接合科学研究所 柴原研究室のホームペ
 PEOPLE = {'member.html', 'ob.html', 'presentations.html', 'awards.html', 'themes.html', 'photos.html', 'cooperation.html', 'papers.html'}   # 人の名前や写真が中心のページと、頭に発明者・著者の名前が並ぶページ。共有したときの説明文に名前が出ないよう、決まった文にする
 SKIP = ('hinagata-',)                                                       # ひな形。お知らせの一覧などには入れない
 ANCHORS = ('fem.html', 'facility.html')                                     # 小見出しも「関連するページ」の候補にするページ
-NO_RELATED = {'index.html', 'research.html', 'news.html', 'access.html'}    # 「関連するページ」の候補にしないページ
+NO_RELATED = {'index.html', 'research.html', 'news.html', 'access.html', 'taiken.html'}    # 「関連するページ」の候補にしないページ（体験は上の帯の「体験」からだけ入る）
 FUTURE = datetime.timedelta(days=366)                                       # これより先の日付のお知らせは、打ち間違いとして止める
 FILE_DATE_LAG = datetime.timedelta(days=183)                                # ファイル名の日付が本文の日付よりこれだけ後までなら、注意しない
 THUMB_STYLE = ('v1', 82)                                                    # 小さな画像の作り方の版と画質。変えると全部作り直される
@@ -310,9 +310,11 @@ def read_menu():
 
 
 def bar_current(name):
-    """上の帯で印を付ける項目。お知らせの記事は「お知らせ」、研究テーマは「研究内容」"""
+    """上の帯で印を付ける項目。お知らせの記事は「お知らせ」、研究テーマは「研究内容」、体験のページは「体験」"""
     if name.startswith('news-'):
         return 'news.html'
+    if name.startswith('taiken-') or name == 'lineheat.html':
+        return 'taiken.html'
     if name.startswith('theme-'):
         return 'research.html'
     return name
@@ -327,7 +329,7 @@ def side_current(name):
 
 def side_open(name):
     """左のメニューに無いページで、開いておく分類"""
-    return '研究' if name in ('research.html', 'lineheat.html') or name.startswith('theme-') else None
+    return '研究' if name in ('research.html', 'lineheat.html', 'taiken.html') or name.startswith(('theme-', 'taiken-')) else None
 
 
 def link(it):
@@ -1054,6 +1056,11 @@ def keep_writing(f, body, name):
 def read_spots():
     """「関連するページ」の候補: メニューにあるページの題名、研究動画の下位ページの題名、ANCHORS のページの小見出し"""
     spots = [(it['file'], it['title']) for it in BAR + [i for _, its in GROUPS for i in its] if it['file'] not in NO_RELATED and not re.match(r'[A-Za-z][A-Za-z0-9+.-]*:', it['file'])]
+    # 体験のページは上の帯の「体験」からまとめて入る。線状加熱の体験だけは、帯に直接あったころから関連するページに出していたので残す
+    if exists('lineheat.html'):
+        t = re.search(r'<title\b[^>]*>(.*?)</title\s*>', read('lineheat.html') or '', re.S | re.I)
+        if t:
+            spots.append(('lineheat.html', text_of(t.group(1)).replace(SUFFIX, '')))
     for f in sorted(x for x in os.listdir('.') if re.fullmatch(r'movies-[0-9a-z-]+\.html', x)):
         t = H1_RX.search(read(f) or '')
         if t:

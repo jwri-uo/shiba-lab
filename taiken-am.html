@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>金属AM｜柴原研究室｜大阪大学 接合科学研究所</title>
+<meta name="description" content="大阪大学 接合科学研究所 柴原研究室のホームページです。">
+<meta property="og:title" content="金属AM｜柴原研究室｜大阪大学 接合科学研究所">
+<meta property="og:description" content="大阪大学 接合科学研究所 柴原研究室のホームページです。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jwri-uo.github.io/shiba-lab/taiken-am.html">
+<meta property="og:image" content="https://jwri-uo.github.io/shiba-lab/img/ogp.jpg">
+<meta property="og:site_name" content="柴原研究室｜大阪大学 接合科学研究所">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="vendor/font-awesome/css/font-awesome.min.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="img/favicon.png">
+<script src="js/fx.js" defer></script>
+<!-- この下は、このページだけの行 -->
+<script src="js/taiken.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#honbun">本文へ移動</a>
+
+<div class="page">
+  <span class="beam" style="left:520px; top:30px; width:620px; transform:rotate(-8deg); opacity:.5"></span>
+
+  <header class="hd">
+    <img class="hd__torch" src="img/tile-alt-torch.jpg" alt="">
+    <a class="hd__name" href="index.html">
+      <img class="hd__logo" src="img/osaka-u-mark.svg" alt="" width="116" height="114">
+      <span class="hd__univ">大阪大学<small>The University of Osaka</small></span>
+      <span class="hd__inst">接合科学研究所<small>JWRI</small></span>
+      <span class="hd__lab"><b>柴原研究室</b><span>Shibahara Laboratory</span><small>Joining and Welding Research Institute, The University of Osaka</small></span>
+    </a>
+  </header>
+
+  <nav class="gn">
+    <ul>
+      <li><a href="index.html"><i class="fa fa-home"></i>ホーム</a></li>
+      <li><a href="research.html"><i class="fa fa-flask"></i>研究内容</a></li>
+      <li class="is-current"><a href="taiken.html"><i class="fa fa-fire"></i>体験</a></li>
+      <li><a href="news.html"><i class="fa fa-bell"></i>お知らせ</a></li>
+      <li><a href="access.html"><i class="fa fa-map-marker"></i>アクセス</a></li>
+    </ul>
+  </nav>
+
+<main>
+  <div class="with-side">
+    <!-- 自動:メニュー -->
+    <aside class="side" id="pages" aria-label="ページの一覧">
+      <details class="side__grp" name="side"><summary>研究室</summary>
+        <ul>
+          <li><a href="about.html"><i class="fa fa-building"></i>柴原研究室とは？</a></li>
+          <li><a href="member.html"><i class="fa fa-cog"></i>研究室メンバー紹介</a></li>
+          <li><a href="facility.html"><i class="fa fa-flask"></i>実験設備</a></li>
+          <li><a href="photos.html"><i class="fa fa-camera"></i>写真館</a></li>
+        </ul>
+      </details>
+      <details class="side__grp" name="side" open><summary>研究</summary>
+        <ul>
+          <li><a href="fem.html"><i class="fa fa-cogs"></i>理想化陽解法FEMとは</a></li>
+          <li><a href="summary.html"><i class="fa fa-desktop"></i>Technology Summary</a></li>
+          <li><a href="movies.html"><i class="fa fa-book"></i>研究動画</a></li>
+          <li><a href="themes.html"><i class="fa fa-list"></i>修論・卒論テーマ</a></li>
+        </ul>
+      </details>
+      <details class="side__grp" name="side"><summary>実績</summary>
+        <ul>
+          <li><a href="achievements.html"><i class="fa fa-users"></i>柴原正和教授の研究実績</a></li>
+          <li><a href="awards.html"><i class="fa fa-graduation-cap"></i>学生の受賞実績・特許</a></li>
+          <li><a href="presentations.html"><i class="fa fa-user"></i>学生全員の発表実績</a></li>
+          <li><a href="cooperation.html"><i class="fa fa-handshake-o"></i>共同研究・特許出願等</a></li>
+          <li><a href="posters.html"><i class="fa fa-picture-o"></i>ポスターギャラリー</a></li>
+          <li><a href="papers.html"><i class="fa fa-file-text-o"></i>論文ギャラリー</a></li>
+        </ul>
+      </details>
+    </aside>
+    <div class="skip-to" id="honbun" tabindex="-1"></div>
+    <!-- /自動:メニュー -->
+    <div class="main">
+  <section class="lh tk" id="d-am">
+    <div class="news__head"><h1 class="news__ttl">金属AM<small>METAL ADDITIVE MANUFACTURING</small></h1></div>
+    <div class="lsim__box tk__box">
+      <canvas role="img" aria-label="金属AMの体験。台の板の上に金属を1層ずつ積んで、壁を作ります"></canvas>
+      <noscript><p class="lh__no">この体験には JavaScript が必要です。</p></noscript>
+    </div>
+    <p class="tk__out out" role="status"></p>
+    <div class="lh__bar">
+      <div class="lh__grp" role="group" aria-label="操作"><button type="button" data-a="add">1層積む</button><button type="button" data-a="wait">待つ</button><button type="button" data-a="reset">最初から</button><button type="button" class="auto">お手本を見る</button></div>
+    </div>
+    <div class="lh__how">
+      <div>
+        <h2>あそび方</h2>
+        <ol>
+          <li>「1層積む」で、台の板の上に金属を1層ずつ積んで、壁を作ります。</li>
+          <li>待たずに続けて積むと、壁に熱がたまります。熱い壁に積んだ層は低く広くなり、壁の端がだれます。</li>
+          <li>「待つ」で壁を冷ましてから積むと、形がそろいます。台の板は、積むほど反ります。</li>
+        </ol>
+      </div>
+      <div>
+        <h2>金属AMとは</h2>
+        <p>金属の粉やワイヤーを熱で溶かしながら1層ずつ積んで、立体の形を作る方法です（金属の3Dプリンター）。</p>
+        <p>積むたびに熱が入るので、熱のたまり方が、形のくずれや台の板の反り、残留応力を左右します。</p>
+        <p>研究テーマ: <a href="theme-08.html">金属AM</a></p>
+        <p class="lh__note">※この画面は考え方を示す簡易デモです。研究室の解析コードそのものではありません。層の高さと幅は、壁にたまった熱で決まる簡単な式で表しています。</p>
+      </div>
+    </div>
+    <p class="tk__back"><a href="taiken.html"><i class="fa fa-angle-left"></i>体験の一覧へ</a></p>
+  </section>
+    </div>
+  </div>
+</main>
+</div>
+
+<footer class="ft">
+  <p class="ft__big" aria-hidden="true">SHIBAHARA LAB</p>
+  <div class="page">
+    <p>大阪大学 接合科学研究所 柴原研究室　〒567-0047 大阪府茨木市美穂ヶ丘11番1号</p>
+    <p>&copy; Shibahara Laboratory</p>
+  </div>
+</footer>
+
+</body>
+</html>

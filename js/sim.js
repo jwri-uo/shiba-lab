@@ -41,6 +41,9 @@
   var hudAt = -1e9;   // 数字を書き換えた時刻（書き換えは毎秒4回まで）
   function calm() { return !!(window.shibaMotion && window.shibaMotion.calm()); }
   if (elGrid) elGrid.textContent = nx + '×' + ny;
+  // 隠れた仕掛け: 帯を長押しすると、計算の格子（熱い所ほど細かい格子）を出す。もう一度長押しで消す
+  var mesh = false, leaves = [], hud = host.querySelector('.phero__hud'), elMesh = null;
+  if (hud) { elMesh = document.createElement('span'); elMesh.hidden = true; hud.appendChild(elMesh); }
 
   function resize() {
     var r = host.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -78,6 +81,23 @@
     var tmp = T; T = T2; T2 = tmp; step++;
   }
 
+  // 四分木: 16×16 の升目から始め、温度が最高の何割かを超えた所を1段ずつ細かく分ける（3段まで）。leaves に x, y, 幅, 高さ を並べる
+  function refine() {
+    var tm = 0.2, k, x, y;
+    for (k = 0; k < n; k++) if (T[k] > tm) tm = T[k];
+    var LV = [0.05 * tm, 0.16 * tm, 0.38 * tm];
+    leaves.length = 0;
+    function rec(x0, y0, w, h, lv) {
+      var m = 0, i, j;
+      for (j = y0; j < y0 + h; j++) for (i = x0; i < x0 + w; i++) if (T[j * nx + i] > m) m = T[j * nx + i];
+      if (lv < 3 && m > LV[lv] && w > 1 && h > 1) {
+        var w1 = Math.ceil(w / 2), h1 = Math.ceil(h / 2);
+        rec(x0, y0, w1, h1, lv + 1); rec(x0 + w1, y0, w - w1, h1, lv + 1); rec(x0, y0 + h1, w1, h - h1, lv + 1); rec(x0 + w1, y0 + h1, w - w1, h - h1, lv + 1);
+      } else leaves.push(x0, y0, w, h);
+    }
+    for (y = 0; y < ny; y += 16) for (x = 0; x < nx; x += 16) rec(x, y, Math.min(16, nx - x), Math.min(16, ny - y), 0);
+  }
+
   // f: 前の描画から、60コマ/秒の何コマ分たったか（火花の動きを経過時間に合わせる）
   function draw(f) {
     f = f || 1;
@@ -90,12 +110,19 @@
     ctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(buf, 0, 0, W, H);
 
-    // メッシュ
+    // メッシュ（長押しのあとは、熱い所ほど細かい格子）
     var sx = W / nx, sy = H / ny, i, j;
-    ctx.strokeStyle = 'rgba(150,205,255,.09)'; ctx.lineWidth = 1; ctx.beginPath();
-    for (i = 0; i <= nx; i += 6) { ctx.moveTo(i * sx + 0.5, 0); ctx.lineTo(i * sx + 0.5, H); }
-    for (j = 0; j <= ny; j += 6) { ctx.moveTo(0, j * sy + 0.5); ctx.lineTo(W, j * sy + 0.5); }
-    ctx.stroke();
+    if (mesh) {
+      refine();
+      ctx.strokeStyle = 'rgba(235,243,255,.5)'; ctx.lineWidth = 1; ctx.beginPath();
+      for (i = 0; i < leaves.length; i += 4) ctx.rect(leaves[i] * sx + 0.5, leaves[i + 1] * sy + 0.5, leaves[i + 2] * sx, leaves[i + 3] * sy);
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = 'rgba(150,205,255,.09)'; ctx.lineWidth = 1; ctx.beginPath();
+      for (i = 0; i <= nx; i += 6) { ctx.moveTo(i * sx + 0.5, 0); ctx.lineTo(i * sx + 0.5, H); }
+      for (j = 0; j <= ny; j += 6) { ctx.moveTo(0, j * sy + 0.5); ctx.lineTo(W, j * sy + 0.5); }
+      ctx.stroke();
+    }
 
     // 熱源の光と火花
     var px = src.x * sx, py = src.y * sy, gr = sy * 9;
@@ -116,7 +143,10 @@
       sparks.push({ x: px, y: py, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1 });
     }
     var hn = performance.now();
-    if (elStep && hn - hudAt >= 250) { hudAt = hn; elStep.textContent = step; }
+    if (elStep && hn - hudAt >= 250) {
+      hudAt = hn; elStep.textContent = step;
+      if (mesh && elMesh) { var fine = Math.ceil(nx / 2) * Math.ceil(ny / 2), m4 = leaves.length / 4; var r = fine / m4; elMesh.textContent = '　要素 ' + m4 + '（全体を細かくすると ' + fine + (r >= 2 ? '、約 ' + Math.round(r) + ' 分の1' : '') + '）'; }
+    }
   }
 
   // 描画は毎秒30回まで。計算は 1/60 秒ごとに PARAM.sub ステップ分を、経過時間に合わせて進める
@@ -139,6 +169,22 @@
     pointer = { x: (e.clientX - r.left) / r.width * nx, y: (e.clientY - r.top) / r.height * ny };
   });
   host.addEventListener('pointerleave', function () { pointer = null; });
+  // 長押し（0.6秒、ほとんど動かさない）で格子を出し入れする
+  var press = null;
+  function unpress() { if (press) { clearTimeout(press.t); press = null; } }
+  host.addEventListener('pointerdown', function (e) {
+    if (e.button > 0 || (e.target.closest && e.target.closest('a, button'))) return;
+    unpress();
+    press = { x: e.clientX, y: e.clientY, t: setTimeout(function () {
+      press = null; mesh = !mesh;
+      if (elMesh) elMesh.hidden = !mesh;
+      hudAt = -1e9; draw(); wake();
+    }, 600) };
+  });
+  host.addEventListener('pointermove', function (e) { if (press && Math.abs(e.clientX - press.x) + Math.abs(e.clientY - press.y) > 12) unpress(); });
+  host.addEventListener('pointerup', unpress);
+  host.addEventListener('pointercancel', unpress);
+  host.addEventListener('pointerleave', unpress);
   window.addEventListener('resize', function () { resize(); draw(); });   // 大きさを変えると canvas が空になるので、すぐ描き直す
 
   resize();

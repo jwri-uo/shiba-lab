@@ -6,7 +6,7 @@
 [帯]
 ホーム | index.html | fa-home
 研究内容 | research.html | fa-flask
-線状加熱の体験 | lineheat.html | fa-fire
+体験 | taiken.html | fa-fire
 お知らせ | news.html | fa-bell
 アクセス | access.html | fa-map-marker
 

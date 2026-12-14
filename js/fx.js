@@ -355,7 +355,7 @@
   var bar = document.createElement('div'), waiting = false, offT = 0;
   bar.className = 'weldbar';
   bar.setAttribute('aria-hidden', 'true');
-  bar.innerHTML = '<b></b><i></i>';
+  bar.innerHTML = '<b></b><i></i><em></em>';   // em = 読み終わって冷えたビードの色
   document.body.appendChild(bar);
   function progress() {
     waiting = false;
@@ -363,6 +363,9 @@
     var p = max > 0 ? Math.min(1, window.scrollY / max) : 0;
     bar.style.setProperty('--p', p.toFixed(4));
     clearTimeout(offT);   // 先端の光はスクロールしている間と、止まって0.3秒だけ出す（いちばん上では出さない）
+    // 一番下まで読んだら、アークが止まって端にクレーターが残り、ビードが冷えていく（短いページでは出さない。少し戻したら消す）
+    if (max > 160 && p >= 0.998) bar.classList.add('is-done'); else if (p < 0.98) bar.classList.remove('is-done');
+    if (bar.classList.contains('is-done')) { bar.classList.remove('is-on'); return; }
     bar.classList.toggle('is-on', p > 0.002);
     if (p > 0.002) offT = setTimeout(function () { bar.classList.remove('is-on'); }, 300);
   }
@@ -380,6 +383,12 @@
     el.addEventListener('pointerleave', function () { el.style.removeProperty('--rx'); el.style.removeProperty('--ry'); });
   });
 
+  /* ---- 6) 開発者の画面（F12）を開いた人への一言。文面は仮（先生と決める） ---- */
+  try {
+    console.log('%c柴原研究室%c\nこのページの火花や計算の画面は、見ている人の端末の中で式を解いて描いています（中身は js/ のフォルダにあります）。\n計算で溶接を研究してみませんか → 研究室の紹介 about.html\nほかにも、隠れた仕掛けがいくつかあります。',
+      'font:700 20px/1.8 sans-serif;color:#4ea0ff', 'font:13px/1.8 sans-serif;color:inherit');
+  } catch (e) { /* 出せなくても困らない */ }
+
   /* ---- 2) 火花 ---- */
   // 計算の画面があるページ（研究内容・線状加熱の体験）でも火花は出す
   var torch = document.querySelector('.hd__torch'), page = document.querySelector('.page');
@@ -393,8 +402,69 @@
   // 熱い火花（hot）は普段の描く面の外まで飛ぶので、その間は canvas をページの幅・画面の高さまで広げ（狭いままだと火花が四角く切れて見える）、
   // 冷めて熱い火花が消えたら戻す
   var heat = 0, HEAT_MAX = 30, combo = 0, lastTap = 0, burst = 0, big = false, hotLeft = 0;
-  var MAX_PARTS = window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 900 : 1600, NB = 8, buckets = [];
-  for (var bk = 0; bk < NB * 2; bk++) buckets.push([]);
+  var MAX_PARTS = window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 900 : 1600, NB = 8, NC = 7, buckets = [];
+  for (var bk = 0; bk < NB * 2 * NC; bk++) buckets.push([]);   // 明るさ × 太さ × 色（普段の色と、日付で変わる色 6 つまで）
+
+  /* ---- 5) 日付で火花が変わる（季節・祝日・先生の誕生日）と、1) 月の重力で飛ぶ火花 ----
+     DAYS は上の行ほど優先する。from と to は「月-日」で、その日を含む（年をまたぐ期間は from を to より後にする）。
+     kind: confetti 紙ふぶき、hanabi 花火、sakura 桜、momo 桃の花、snow 雪、leaf 紅葉、star 星、bean 豆、moon 月の重力、tint 色だけ。
+     tint: 火花の色（halloween 橙と紫、xmas 赤と緑と金、ajisai 紫陽花、koi こいのぼり）。
+     say: その日に初めてページを開いたとき、火花の横に一度だけ出す一言（無ければ出さない）。
+     確かめるときは、アドレスの後ろに ?fx=1208 のように月日を付けると、その日として開く（?fx=moon は満月の夜） */
+  var DAYS = [
+    { from: '12-08', to: '12-08', kind: 'confetti', say: '12月8日は柴原先生の誕生日。今日だけ、火花が紙ふぶきになっています。' },
+    { from: '01-01', to: '01-03', kind: 'hanabi', say: 'あけましておめでとうございます。三が日だけ、火花が花火になります。' },
+    { from: '02-03', to: '02-03', kind: 'bean', say: '節分なので、火花に豆がまじっています。' },
+    { from: '03-03', to: '03-03', kind: 'momo' },
+    { from: '05-05', to: '05-05', kind: 'tint', tint: 'koi' },
+    { from: '07-07', to: '07-07', kind: 'star', say: '七夕なので、火花が冷えると星になります。' },
+    { from: '07-20', to: '07-20', kind: 'moon', say: '7月20日は、人が初めて月に降りた日（1969年）。火花も月の重力（地球の約1/6）で飛んでいます。' },
+    { from: '10-31', to: '10-31', kind: 'tint', tint: 'halloween' },
+    { from: '12-24', to: '12-25', kind: 'snow', tint: 'xmas' },
+    { from: '03-25', to: '04-10', kind: 'sakura' },
+    { from: '06-01', to: '06-30', kind: 'tint', tint: 'ajisai' },
+    { from: '07-21', to: '08-31', kind: 'hanabi' },
+    { from: '11-10', to: '11-30', kind: 'leaf' },
+    { from: '12-01', to: '02-28', kind: 'snow' }
+  ];
+  var TINTS = {
+    halloween: [[255, 150, 40], [176, 96, 255]], xmas: [[255, 90, 90], [90, 220, 120], [255, 214, 110]],
+    ajisai: [[120, 160, 255], [184, 132, 255], [255, 150, 210]], koi: [[255, 90, 80], [90, 150, 255], [255, 214, 110]],
+    hanabi: [[255, 90, 90], [255, 210, 90], [120, 230, 140], [120, 180, 255], [255, 255, 255], [255, 140, 220]]
+  };
+  // 火花が冷えたとき、飾りに変わる割合・落ちる速さ・ゆれ
+  var DECO = { snow: [0.10, 0.03, 0.5], sakura: [0.08, 0.025, 0.7], momo: [0.08, 0.025, 0.7], leaf: [0.06, 0.04, 0.6], star: [0.08, 0, 0.15], confetti: [0.25, 0.05, 0.5], bean: [0.05, 0.2, 0] };
+  var two = function (k) { return (k < 10 ? '0' : '') + k; };
+  var fxq = /[?&]fx=(\d{4}|moon)\b/.exec(location.search), today = new Date();
+  var md = fxq && fxq[1] !== 'moon' ? fxq[1].slice(0, 2) + '-' + fxq[1].slice(2) : two(today.getMonth() + 1) + '-' + two(today.getDate());
+  var day = null;
+  for (var di = 0; di < DAYS.length && !day; di++) {
+    var dd = DAYS[di];
+    if (dd.from <= dd.to ? md >= dd.from && md <= dd.to : md >= dd.from || md <= dd.to) day = dd;
+  }
+  // 月齢は 2000-01-06 18:14（世界時）の新月から、朔望月 29.530589 日で数える。満月（月齢 14.8）の前後1日の夜（18時〜翌5時）を満月の夜とする
+  var age = ((today.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 % 29.530588853 + 29.530588853) % 29.530588853, hr = today.getHours();
+  var fullMoon = (fxq && fxq[1] === 'moon') || (!fxq && Math.abs(age - 14.77) < 1 && (hr >= 18 || hr < 5));
+  var moonPage = document.title.indexOf('月面') >= 0;   // 研究テーマ「月面都市開発」のページでは、いつも月の重力
+  var moonMode = moonPage || fullMoon || !!(day && day.kind === 'moon');
+  var kind = day ? day.kind : '', cols = day ? TINTS[day.tint || (kind === 'hanabi' ? 'hanabi' : '')] || null : null;
+  var GRAV = moonMode ? 0.02 : 0.12, DRAG = moonMode ? 1 : 0.985, LIFE = moonMode ? 0.6 : 1;   // 月: 重力は地球の約1/6、空気の抵抗なし
+  var deco = [], DECO_MAX = 120, nextFw = 0;
+  // その日に初めて開いたときだけ、一言を出す（同じ日に別のページを開いても、もう出さない）
+  function sayOnce() {
+    var text = day && day.say, key = day ? day.from : '';
+    if (!text && moonMode) { text = moonPage ? '月面都市のページなので、火花も月の重力（地球の約1/6）で、空気の抵抗なしに飛んでいます。' : '今夜は満月。火花は月の重力（地球の約1/6）で、空気の抵抗なしに飛んでいます。'; key = moonPage ? 'moonpage' : 'moon'; }
+    if (!text || motion.calm()) return;
+    var said = '', stamp = md + '|' + key;
+    try { said = localStorage.getItem('shiba-fx-said') || ''; } catch (e) { /* 覚えられない環境では、毎回出す */ }
+    if (said === stamp) return;
+    try { localStorage.setItem('shiba-fx-said', stamp); } catch (e) { /* 同上 */ }
+    var el = document.createElement('p');
+    el.className = 'fx-note'; el.setAttribute('role', 'status'); el.textContent = text;
+    page.appendChild(el);   // 火花の canvas と同じ所に置き、火花より手前に出す
+    setTimeout(function () { el.classList.add('is-on'); }, 700);
+    setTimeout(function () { el.classList.remove('is-on'); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 900); }, 9000);
+  }
   // 画面の外、裏のタブ、動きを止めている間は、次のコマを予約しない
   function wake() { if (!raf && on && !document.hidden && !motion.calm()) { last = 0; raf = requestAnimationFrame(tick); } }
 
@@ -420,8 +490,9 @@
     }
   }
 
-  // 火花の色（life が 1→0 で黄白→赤。熱 h が高いほど白に寄せる）
-  function color(L, h) {
+  // 火花の色（life が 1→0 で黄白→赤。熱 h が高いほど白に寄せる）。c があれば、その色を明るいほど白に寄せる
+  function color(L, h, c) {
+    if (c) { var wt = 0.35 * L * L; return 'rgba(' + ((c[0] + (255 - c[0]) * wt) | 0) + ',' + ((c[1] + (255 - c[1]) * wt) | 0) + ',' + ((c[2] + (255 - c[2]) * wt) | 0) + ',' + L.toFixed(2) + ')'; }
     return 'rgba(255,' + Math.min(255, (140 + 100 * L + 2 * h) | 0) + ',' + Math.min(255, (40 + 120 * L * L + 3 * h) | 0) + ',' + L.toFixed(2) + ')';
   }
 
@@ -430,18 +501,66 @@
     var boost = 1 + h / 12, ws = 1 + h / 60, fade = 1 / (1 + h / 25);
     for (var m = 0; m < n && parts.length < MAX_PARTS; m++) {
       var a = Math.random() * 6.283, sp = (2 + Math.random() * 6) * dpr * boost;
-      parts.push({ x: ox, y: oy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.2 * dpr * boost, life: 1, w: (0.6 + Math.random() * 1.2) * ws, s: ws, fade: fade, hot: h >= 1 });
+      parts.push({ x: ox, y: oy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.2 * dpr * boost, life: 1, w: (0.6 + Math.random() * 1.2) * ws, s: ws, fade: fade, hot: h >= 1, g: 1,
+                   ci: cols && kind !== 'hanabi' && Math.random() < 0.6 ? (Math.random() * cols.length) | 0 : -1 });
+    }
+  }
+  // 花火: 火花の出どころから玉を打ち出し、左の少し上で開く
+  function rocket(ox, oy) {
+    var T = 20 + Math.random() * 8, tx = ox - (90 + Math.random() * 220) * dpr, ty = oy - (Math.random() * 50 - 15) * dpr;
+    parts.push({ x: ox, y: oy, vx: (tx - ox) / T, vy: (ty - oy) / T - 0.5 * GRAV * dpr * T, life: 1, w: 1.6, s: 1, fade: 0.2, hot: true, g: 1, ci: -1, rk: T });
+  }
+  function bloom(x, y) {
+    var ci = (Math.random() * cols.length) | 0;
+    for (var m = 0; m < 46 && parts.length < MAX_PARTS; m++) {
+      var a = 6.283 * m / 46, v = (0.9 + Math.random() * 0.3) * dpr;
+      parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, w: 1.1, s: 1, fade: 0.7, hot: true, g: 0.25, ci: ci });
+    }
+  }
+  // 冷えた火花を飾りに変える
+  function toDeco(p) {
+    var cf = DECO[kind];
+    if (!cf || deco.length >= DECO_MAX || Math.random() >= cf[0]) return;
+    deco.push({ x: p.x, y: p.y, vx: p.vx * 0.3, vy: p.vy * 0.3, a: Math.random() * 6.283, va: (Math.random() - 0.5) * 0.12, t: 0, ph: Math.random() * 6.283, life: 1, sz: 0.7 + Math.random() * 0.6, c: (Math.random() * 6) | 0 });
+  }
+  var LEAF = ['226,72,40', '240,130,40', '214,160,40'], PAPER = ['255,107,107', '255,217,61', '107,203,119', '77,150,255', '243,247,253', '255,159,243'];
+  function drawDeco(f) {
+    var cf = DECO[kind], k, d;
+    if (!cf || !deco.length) return;
+    ctx.globalCompositeOperation = 'source-over';
+    var dr = Math.pow(0.96, f);
+    for (k = deco.length - 1; k >= 0; k--) {
+      d = deco[k];
+      d.vx *= dr; d.vy = d.vy * dr + cf[1] * dpr * f; d.t += f; d.a += d.va * f; d.life -= 0.004 * f;
+      d.x += (d.vx + Math.sin(d.ph + d.t * 0.05) * cf[2] * dpr) * f; d.y += d.vy * f;
+      if (d.life <= 0 || d.y > H) { deco[k] = deco[deco.length - 1]; deco.pop(); continue; }
+      var al = Math.min(1, d.life * 2).toFixed(2), r = d.sz * dpr;
+      ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.a);
+      if (kind === 'snow') { ctx.fillStyle = 'rgba(240,248,255,' + al + ')'; ctx.beginPath(); ctx.arc(0, 0, 1.7 * r, 0, 6.283); ctx.fill(); }
+      else if (kind === 'sakura' || kind === 'momo') { ctx.fillStyle = (kind === 'sakura' ? 'rgba(255,196,214,' : 'rgba(255,140,180,') + al + ')'; ctx.beginPath(); ctx.ellipse(0, 0, 3.4 * r, 1.9 * r, 0, 0, 6.283); ctx.fill(); }
+      else if (kind === 'leaf') {
+        ctx.fillStyle = 'rgba(' + LEAF[d.c % 3] + ',' + al + ')'; ctx.beginPath();
+        for (var q = 0; q < 10; q++) { var rr = (q % 2 ? 1.5 : 3.8) * r, an = q * 0.6283; ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); }
+        ctx.closePath(); ctx.fill();
+      } else if (kind === 'star') {
+        var tw = 0.55 + 0.45 * Math.sin(d.t * 0.25 + d.ph);
+        ctx.fillStyle = 'rgba(255,236,150,' + (al * tw).toFixed(2) + ')'; ctx.beginPath();
+        ctx.moveTo(0, -4 * r); ctx.lineTo(0.9 * r, 0); ctx.lineTo(0, 4 * r); ctx.lineTo(-0.9 * r, 0); ctx.closePath();
+        ctx.moveTo(-4 * r, 0); ctx.lineTo(0, 0.9 * r); ctx.lineTo(4 * r, 0); ctx.lineTo(0, -0.9 * r); ctx.closePath(); ctx.fill();
+      } else if (kind === 'confetti') { ctx.scale(1, Math.cos(d.t * 0.12 + d.ph)); ctx.fillStyle = 'rgba(' + PAPER[d.c] + ',' + al + ')'; ctx.fillRect(-2.4 * r, -1.3 * r, 4.8 * r, 2.6 * r); }
+      else if (kind === 'bean') { ctx.fillStyle = 'rgba(214,176,110,' + al + ')'; ctx.beginPath(); ctx.ellipse(0, 0, 2.6 * r, 2.2 * r, 0, 0, 6.283); ctx.fill(); }
+      ctx.restore();
     }
   }
 
   function tick(now) {
     raf = 0;
-    if (!on || document.hidden || motion.calm()) { ctx.clearRect(0, 0, W, H); parts.length = 0; heat = burst = hotLeft = 0; if (big) setBig(false); return; }
-    var f = last ? Math.min(now - last, 50) / 16.7 : 1, damp = Math.pow(0.985, f);   // 60コマ/秒のときを1として、経過時間で進める
+    if (!on || document.hidden || motion.calm()) { ctx.clearRect(0, 0, W, H); parts.length = 0; deco.length = 0; heat = burst = hotLeft = 0; if (big) setBig(false); return; }
+    var f = last ? Math.min(now - last, 50) / 16.7 : 1, damp = Math.pow(DRAG, f);   // 60コマ/秒のときを1として、経過時間で進める
     last = now;
     if (heat) { heat *= Math.pow(0.988, f); if (heat < 0.05) heat = 0; }
-    if (!big && (heat >= 1 || burst || hotLeft)) setBig(true);
-    else if (big && heat < 0.3 && !burst && !hotLeft) setBig(false);
+    if (!big && (heat >= 1 || burst || hotLeft || moonMode)) setBig(true);   // 月の重力の火花は遠くまで飛ぶので、いつも広げる
+    else if (big && heat < 0.3 && !burst && !hotLeft && !moonMode) setBig(false);
     {
       var c = cv.getBoundingClientRect(), t = torch.getBoundingClientRect();
       // 火花の出どころ = 溶接の画像の中の光っている点（画像の左から49%、上から58%）
@@ -450,6 +569,7 @@
       if (t.height > 0) {
         emit(ox, oy, (2 + 1.6 * heat) * f, heat);
         if (burst) { emit(ox, oy, burst, heat + 8); burst = 0; }
+        if (kind === 'hanabi' && now >= nextFw) { if (nextFw) rocket(ox, oy); nextFw = now + 1600 + Math.random() * 1600; }
       }
       ctx.globalCompositeOperation = 'lighter';
       // 粒が多いときは、明るさと太さの近いものを束ねて描く（1粒ずつだとスマホでコマが落ちる）。線の端の丸めも省く
@@ -457,19 +577,21 @@
       ctx.lineCap = many ? 'butt' : 'round';
       for (var i = parts.length - 1; i >= 0; i--) {
         var p = parts[i];
-        p.vy += 0.12 * dpr * f; p.vx *= damp; p.vy *= damp; p.x += p.vx * f; p.y += p.vy * f; p.life -= 0.016 * f * p.fade;
-        if (p.life <= 0 || p.y > H) { parts[i] = parts[parts.length - 1]; parts.pop(); continue; }   // 後ろから見ているので、空いた所へは動かし終えた末尾の粒を移す
+        p.vy += GRAV * p.g * dpr * f; p.vx *= damp; p.vy *= damp; p.x += p.vx * f; p.y += p.vy * f; p.life -= 0.016 * f * p.fade * LIFE;
+        if (p.rk !== undefined && (p.rk -= f) <= 0) { bloom(p.x, p.y); p.life = 0; }   // 花火の玉が開く
+        if (p.life <= 0 || p.y > H) { if (p.life <= 0 && p.rk === undefined) toDeco(p); parts[i] = parts[parts.length - 1]; parts.pop(); continue; }   // 後ろから見ているので、空いた所へは動かし終えた末尾の粒を移す
         if (p.hot) hot++;
-        if (many) { buckets[Math.min(NB - 1, (p.life * NB) | 0) + (p.w > 1.2 * p.s ? NB : 0)].push(p); continue; }
-        ctx.strokeStyle = color(p.life, heat);
+        if (many) { buckets[(p.ci + 1) * NB * 2 + Math.min(NB - 1, (p.life * NB) | 0) + (p.w > 1.2 * p.s ? NB : 0)].push(p); continue; }
+        ctx.strokeStyle = color(p.life, heat, p.ci >= 0 ? cols[p.ci] : null);
         ctx.lineWidth = p.w * dpr;
         ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 2.5, p.y - p.vy * 2.5); ctx.stroke();
       }
-      if (many) for (var b = 0; b < NB * 2; b++) {
+      if (many) for (var b = 0; b < NB * 2 * NC; b++) {
         var q = buckets[b];
         if (!q.length) continue;
-        ctx.strokeStyle = color(((b % NB) + 0.5) / NB, heat);
-        ctx.lineWidth = (b < NB ? 0.9 : 1.5) * q[0].s * dpr;
+        var bc = ((b / (NB * 2)) | 0) - 1, br = b % (NB * 2);
+        ctx.strokeStyle = color(((br % NB) + 0.5) / NB, heat, bc >= 0 ? cols[bc] : null);
+        ctx.lineWidth = (br < NB ? 0.9 : 1.5) * q[0].s * dpr;
         for (var j = 0; j < q.length; j += 40) {   // 40本ずつ描くと、束どうしが重なった所は明るく足し合わされる
           ctx.beginPath();
           for (var k = j; k < Math.min(j + 40, q.length); k++) { ctx.moveTo(q[k].x, q[k].y); ctx.lineTo(q[k].x - q[k].vx * 2.5, q[k].y - q[k].vy * 2.5); }
@@ -478,6 +600,7 @@
         q.length = 0;
       }
       hotLeft = hot;
+      drawDeco(f);
     }
     raf = requestAnimationFrame(tick);
   }
@@ -566,4 +689,5 @@
   document.addEventListener('shiba:motion', function () { wake(); syncShake(); });
   wake();
   syncShake();
+  sayOnce();
 })();
