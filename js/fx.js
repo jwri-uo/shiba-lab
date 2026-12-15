@@ -4,6 +4,7 @@
    2) ヘッダー右上の溶接の画像から火花を飛ばす（その近くを続けて押すか、端末を振ると、火花が増えて画面に広がる）
    3) スクロールに合わせて、画面の上端を溶接線が走る
    4) カードをカーソルの側へ少し傾ける
+   7) お知らせの記事の写真を押すと、大きく出す
    動きを減らす設定の端末では、写真を手で替えることだけができる。JavaScript が動かなくてもページは普通に読める。 */
 (function () {
   'use strict';
@@ -388,6 +389,82 @@
     console.log('%c柴原研究室%c\nこのページの火花や計算の画面は、見ている人の端末の中で式を解いて描いています（中身は js/ のフォルダにあります）。\n計算で溶接を研究してみませんか → 研究室の紹介 about.html\nほかにも、隠れた仕掛けがいくつかあります。',
       'font:700 20px/1.8 sans-serif;color:#4ea0ff', 'font:13px/1.8 sans-serif;color:inherit');
   } catch (e) { /* 出せなくても困らない */ }
+
+  /* ---- 7) お知らせの記事の写真を押すと、大きく出す ----
+     左右の矢印（ボタン・キー、スマホは横に払う）で記事の中の前後の写真へ。Esc か、写真の外を押すと閉じる。
+     古い記事の写真は、元の大きな写真のファイルへのリンクが付いている。それも別の画面で開かずにここで出す（先に本文の写真を出し、大きな方が読めたら差し替える）。
+     写真のファイル以外へのリンクが付いた写真は、リンクの方を開く。火花より前に置く（火花はヘッダーの無いページで先に終わるため） */
+  (function () {
+    var art = document.querySelector('.doc');
+    if (!art || !art.querySelector(':scope > .news__title') || typeof HTMLDialogElement !== 'function') return;
+    var pics = [];
+    [].forEach.call(art.querySelectorAll('img'), function (im) {
+      var a = im.closest('a');
+      if (a) { if (/\.(jpe?g|png|gif|webp)$/i.test(a.getAttribute('href') || '')) pics.push({ img: im, el: a, full: a.href }); }
+      else if (+(im.getAttribute('width') || 999) >= 160) pics.push({ img: im, el: im, full: '' });
+    });
+    if (!pics.length) return;
+    var dlg = document.createElement('dialog');
+    dlg.className = 'zoom' + (pics.length < 2 ? ' is-single' : '');
+    dlg.setAttribute('aria-label', '写真を大きく表示');
+    dlg.innerHTML = '<figure class="zoom__fig"><img class="zoom__img" alt=""><figcaption class="zoom__cap"></figcaption></figure>' +
+      '<button type="button" class="zoom__btn zoom__close" aria-label="閉じる"><i class="fa fa-times" aria-hidden="true"></i></button>' +
+      '<button type="button" class="zoom__btn zoom__prev" aria-label="前の写真"><i class="fa fa-chevron-left" aria-hidden="true"></i></button>' +
+      '<button type="button" class="zoom__btn zoom__next" aria-label="次の写真"><i class="fa fa-chevron-right" aria-hidden="true"></i></button>';
+    document.body.appendChild(dlg);
+    var big = dlg.querySelector('.zoom__img'), cap = dlg.querySelector('.zoom__cap'), cur = 0, swiped = 0;
+    function show(i) {
+      cur = (i + pics.length) % pics.length;
+      var p = pics[cur], im = p.img;
+      big.src = im.currentSrc || im.src;
+      if (p.full && p.full !== big.src) {
+        var pre = new Image();
+        pre.onload = function () { if (pics[cur] === p && dlg.open) big.src = p.full; };
+        pre.src = p.full;
+      }
+      big.alt = im.alt || '';
+      cap.textContent = (pics.length > 1 ? (cur + 1) + ' / ' + pics.length + (im.alt ? '　' : '') : '') + (im.alt || '');
+    }
+    function open(i) {
+      show(i);
+      dlg.showModal();
+      document.documentElement.classList.add('is-zoom');
+    }
+    dlg.addEventListener('close', function () {
+      document.documentElement.classList.remove('is-zoom');
+      big.removeAttribute('src');
+      pics[cur].el.focus();   // 最後に見ていた写真の所へ戻る
+    });
+    pics.forEach(function (p, i) {
+      p.img.classList.add('is-zoom');
+      if (p.el === p.img) {
+        p.img.tabIndex = 0;
+        p.img.setAttribute('role', 'button');
+        p.img.setAttribute('aria-label', '写真を大きく表示' + (p.img.alt ? '（' + p.img.alt + '）' : ''));
+        p.img.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(i); } });
+      } else p.el.setAttribute('aria-haspopup', 'dialog');
+      p.el.addEventListener('click', function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); open(i); });   // Ctrl などを押しながらなら、今までどおり別の画面で開く
+    });
+    dlg.querySelector('.zoom__close').addEventListener('click', function () { dlg.close(); });
+    dlg.querySelector('.zoom__prev').addEventListener('click', function () { show(cur - 1); });
+    dlg.querySelector('.zoom__next').addEventListener('click', function () { show(cur + 1); });
+    dlg.addEventListener('click', function (e) {
+      if (Date.now() - swiped < 400) return;   // 払った指を離したときの click では閉じない
+      if (e.target === dlg || e.target.classList.contains('zoom__fig')) dlg.close();
+    });
+    dlg.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); show(cur - 1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); show(cur + 1); }
+    });
+    var sx = null, sy = 0;
+    dlg.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') { sx = e.clientX; sy = e.clientY; } });
+    dlg.addEventListener('pointerup', function (e) {
+      if (sx === null) return;
+      var dx = e.clientX - sx, dy = e.clientY - sy;
+      sx = null;
+      if (pics.length > 1 && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { swiped = Date.now(); show(cur + (dx < 0 ? 1 : -1)); }
+    });
+  })();
 
   /* ---- 2) 火花 ---- */
   // 計算の画面があるページ（研究内容・線状加熱の体験）でも火花は出す

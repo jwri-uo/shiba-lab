@@ -528,6 +528,8 @@ html { overflow-x: hidden; }
 .doc video { display: block; width: 100%; max-width: 720px; margin: 0 0 1.2em; border: 1px solid rgba(109,182,255,.55); border-radius: 6px; background: #000; box-shadow: 0 0 14px rgba(47,127,232,.35); }
 .doc__video { display: block; max-width: 720px; aspect-ratio: 16 / 9; margin: 0 0 1.2em; }
 .doc__video iframe { width: 100%; height: 100%; border: 0; }
+.doc__map { max-width: 720px; aspect-ratio: 4 / 3; margin: 0 0 1em; border: 1px solid rgba(109,182,255,.55); border-radius: 6px; overflow: hidden; background: #0a1c46; }   /* アクセスの地図（Google マップの埋め込み） */
+.doc__map iframe { display: block; width: 100%; height: 100%; border: 0; }
 .doc td img { margin: 2px 0; }
 
 /* ===== 内容の整理（ポスター・論文のカード、写真の並び、たたんだ表、上へ戻る） ===== */
@@ -727,8 +729,31 @@ html { overflow-x: hidden; }
 .cards__ttl, .newslist__ttl, .doc h2, .doc h3, .doc p, .doc td, .doc li, .pics figcaption, .gal li b, .gal li span { text-wrap: pretty; }
 body { line-break: strict; }
 .ft p { word-break: keep-all; overflow-wrap: anywhere; }
-/* お知らせの記事の写真は、縦長でも画面の高さの80%まで（同じ大きさの写真が同じ大きさで並ぶ） */
-.doc:has(> .news__title) img { max-height: 80vh; width: auto; }
+/* お知らせの記事の写真は、縦に1枚ずつ並べる（2枚続く段落も横に並べない）。縦長でも画面の高さの62%まで。押すと大きく出る（fx.js の 7） */
+.doc:has(> .news__title) img { display: block; max-width: 100%; max-height: 62vh; width: auto; margin: 0 auto 18px; }
+.doc img.is-zoom { cursor: zoom-in; }
+/* 写真を大きく出す画面 */
+html.is-zoom { overflow: hidden; }
+.zoom { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(3, 10, 28, .94); color: #f3f7fd; overflow: hidden; }
+.zoom::backdrop { background: rgba(3, 10, 28, .6); }
+.zoom__fig { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 100%; margin: 0; padding: 60px 76px 18px; touch-action: pan-y pinch-zoom; }   /* 横に払う操作だけ fx.js が受け取る（つまんで拡大はできる） */
+.zoom__img { display: block; max-width: calc(100vw - 152px); max-height: calc(100vh - 120px); max-height: calc(100dvh - 120px); width: auto; height: auto; border-radius: 4px; background: #0a1c46; box-shadow: 0 0 30px rgba(0, 0, 0, .6); }
+.zoom__cap { min-height: 1.6em; margin: 0; font-size: 14px; line-height: 1.6; color: #c9d8ef; text-align: center; }
+.zoom__btn { position: absolute; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; border: 1px solid rgba(109,182,255,.6); border-radius: 50%; background: rgba(5,16,40,.8); color: #fff; font-size: 20px; cursor: pointer; }
+.zoom__btn:hover { border-color: var(--memorial-hi); color: var(--memorial-hi); }
+.zoom__btn:focus-visible { outline: 2px solid var(--memorial-hi); outline-offset: 2px; }
+.zoom__close { top: 10px; right: 12px; }
+.zoom__prev, .zoom__next { top: 50%; transform: translateY(-50%); }
+.zoom__prev { left: 14px; }
+.zoom__next { right: 14px; }
+.zoom.is-single .zoom__prev, .zoom.is-single .zoom__next { display: none; }
+@media (max-width: 960px) {   /* スマホでは写真を幅いっぱいにして、前後のボタンは下へ */
+  .zoom__fig { padding: 60px 6px 76px; }
+  .zoom__img { max-width: calc(100vw - 12px); max-height: calc(100vh - 170px); max-height: calc(100dvh - 170px); }
+  .zoom__prev, .zoom__next { top: auto; bottom: 14px; transform: none; }
+  .zoom__prev { left: calc(50% - 64px); }
+  .zoom__next { right: calc(50% - 64px); }
+}
 
 /* ===== 隠れた仕掛けと体験（2026-12 に足した分） ===== */
 /* 読み終わり（ページの一番下まで送った）: アークが止まって端にクレーターが残り、ビードが冷えて青くなる（js/fx.js が is-done を付ける） */
