@@ -82,22 +82,22 @@
     <div class="main">
   <section class="lh tk" id="d-twin">
     <div class="news__head"><h1 class="news__ttl">デジタルツイン<small>DIGITAL TWIN</small></h1></div>
-    <div class="lsim__box tk__box">
-      <canvas role="img" aria-label="デジタルツインの体験。形の見えない板にセンサーを置き、全体の形を推定します"></canvas>
+    <div class="lsim__box tk__box tk__box--drag">
+      <canvas role="img" aria-label="デジタルツインの体験。左の板のおもりを動かすと、センサーの値から、右のデジタルツインがおもりの位置を推定します"></canvas>
       <noscript><p class="lh__no">この体験には JavaScript が必要です。</p></noscript>
     </div>
     <p class="tk__out out" role="status"></p>
     <div class="lh__bar">
-      <div class="lh__grp" role="group" aria-label="操作"><button type="button" data-a="est">推定する</button><button type="button" data-a="show">答え合わせ</button><button type="button" data-a="clear">やり直す</button><button type="button" data-a="new">別の板</button><button type="button" class="auto">お手本を見る</button></div>
+      <div class="lh__grp" role="group" aria-label="操作"><button type="button" data-a="test">当てっこ20回</button><button type="button" data-a="clear">センサーを外す</button><button type="button" class="auto">お手本を見る</button></div>
     </div>
     <div class="lh__how">
       <div>
         <h2>あそび方</h2>
         <ol>
-          <li>左の板を押して、センサーを置きます（5つまで。もう一度押すと外れます）。</li>
-          <li>4つ以上置いたら「推定する」。測った数点から、板全体の形を計算で当てて、右に出します。</li>
-          <li>「答え合わせ」で、本当の形が左に出ます。「別の板」で、形の違う板に替わります。</li>
-          <li>センサーを一列に並べると、ねじれを見落として外れます。置き場所を工夫してみよう。</li>
+          <li>左は本物の板です。おもりを押したまま動かすと、板のたわみが変わります。</li>
+          <li>板のおもり以外の所を押すと、センサーを置けます（4つまで。もう一度押すと外れます）。センサーは、置いた所のたわみだけを測ります。</li>
+          <li>右のデジタルツインは、センサーの値だけから、おもりの位置と板全体のたわみを推定します。</li>
+          <li>「当てっこ20回」では、おもりが20回、勝手に動きます。18回以上当たれば合格です。センサーを一列に並べると、上下の区別がつかず、外れやすくなります。</li>
         </ol>
       </div>
       <div>
@@ -105,7 +105,7 @@
         <p>実物の構造物にセンサーを付けて測り、その値を計算に取り込んで、計算の中に実物の「双子」を作る考え方です。</p>
         <p>測れるのは数点でも、計算で全体の形や応力を推定できます。どこを測るかで、推定の当たり方が大きく変わります。</p>
         <p>研究テーマ: <a href="theme-05.html">デジタルツイン</a></p>
-        <p class="lh__note">※この画面は考え方を示す簡易デモです。研究室の解析コードそのものではありません。板の形は、皿形・鞍形・ねじれなど4つの形の重ね合わせとし、測った値に合うように最小二乗で係数を求めています。</p>
+        <p class="lh__note">※この画面は考え方を示す簡易デモです。研究室の解析コードそのものではありません。板は4辺を支えた正方形の板とし、たわみは級数の式（ナビエの解）で計算しています。センサーの値には±6%の誤差を入れ、おもりの位置と重さを、測った値に最もよく合うように探しています。</p>
       </div>
     </div>
     <p class="tk__back"><a href="taiken.html"><i class="fa fa-angle-left"></i>体験の一覧へ</a></p>

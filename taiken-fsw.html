@@ -82,30 +82,33 @@
     <div class="main">
   <section class="lh tk" id="d-fsw">
     <div class="news__head"><h1 class="news__ttl">摩擦攪拌接合（FSW）<small>FRICTION STIR WELDING</small></h1></div>
-    <div class="lsim__box tk__box">
-      <canvas role="img" aria-label="摩擦攪拌接合の体験。工具のまわりを流れる材料を、色の粒で表しています"></canvas>
+    <div class="lsim__box tk__box tk__box--drag">
+      <canvas role="img" aria-label="摩擦攪拌接合の体験。押したまま動かすと、回る工具が材料をかき混ぜながら進みます"></canvas>
       <noscript><p class="lh__no">この体験には JavaScript が必要です。</p></noscript>
     </div>
     <p class="tk__out out" role="status"></p>
     <div class="lh__bar">
-      <div class="lh__grp" role="group" aria-label="工具の条件"><label>回転 <input type="range" min="0" max="100" value="70" aria-label="工具の回転"></label><label>送り <input type="range" min="0" max="100" value="35" aria-label="工具の送り"></label></div>
-      <div class="lh__grp" role="group" aria-label="操作"><button type="button" class="auto">お手本を見る</button></div>
+      <div class="lh__grp" role="group" aria-label="工具の回転"><label>回転 <input type="range" min="0" max="100" value="60" aria-label="工具の回転"></label></div>
+      <div class="lh__grp" role="group" aria-labelledby="tk-g1"><span id="tk-g1">お題</span><button type="button" data-g="goal" data-v="free" class="is-on" aria-pressed="true">自由に動かす</button><button type="button" data-g="goal" data-v="seam" aria-pressed="false">継ぎ目を8秒で</button></div>
+      <div class="lh__grp" role="group" aria-label="操作"><button type="button" data-a="reset">最初から</button><button type="button" class="auto">お手本を見る</button></div>
     </div>
     <div class="lh__how">
       <div>
         <h2>あそび方</h2>
         <ol>
-          <li>つまみで、工具の回転と、送り（工具の進む速さ）を変えます。</li>
-          <li>色の粒は、工具のまわりを流れる材料です。上が後退側、下が前進側です。</li>
-          <li>送りに対して回転が足りないと、前進側の後ろに空洞（トンネル欠陥）が出ます。</li>
+          <li>板の上を押したまま動かすと、回る工具が材料に押し込まれ、かき混ぜながら進みます。動かす速さが送りの速さです。</li>
+          <li>回転に対して速く動かしすぎると、材料が工具の後ろへ回り込みきれず、前進側に空洞（トンネル欠陥）が残ります。</li>
+          <li>遅すぎたり止まったりすると熱が入りすぎて、継ぎ目の縁にばり（はみ出した材料）が出ます。</li>
+          <li>右上の拡大図は、工具から見た材料の流れです。橙の粒は前進側から、青の粒は後退側から来た材料です。</li>
+          <li>「継ぎ目を8秒で」では、点線の継ぎ目を端から端まで、欠陥なしで8秒以内につなぎます。つまみで回転を上げると、速く動かしても空洞が出にくくなります。</li>
         </ol>
       </div>
       <div>
         <h2>摩擦攪拌接合（FSW）とは</h2>
         <p>回転する工具を材料に押し込み、摩擦の熱でやわらかくした材料をかき混ぜてつなぐ接合法です。材料を溶かさないので、変形や欠陥が出にくい方法です。</p>
-        <p>ただし、回転と送りの組み合わせが悪いと、材料が工具の後ろへ回り込みきれず、すき間が残ります。</p>
+        <p>工具の回る向きと進む向きがそろう側を前進側、逆の側を後退側といいます。回転と送りの組み合わせが悪いと、材料が工具の後ろへ回り込みきれず、すき間が残ります。</p>
         <p>研究テーマ: <a href="theme-13.html">Eulerian法</a></p>
-        <p class="lh__note">※この画面は考え方を示す簡易デモです。研究室の解析コードそのものではありません。流れは、回る円柱のまわりの理想的な流れ（ポテンシャル流れ）で描いています。空洞は、回転と送りの比から出す傾向の目安です。</p>
+        <p class="lh__note">※この画面は考え方を示す簡易デモです。研究室の解析コードそのものではありません。流れは、回る円柱のまわりの理想的な流れ（ポテンシャル流れ）で描いています。空洞とばりは、回転と送りの比から出す傾向の目安です。</p>
       </div>
     </div>
     <p class="tk__back"><a href="taiken.html"><i class="fa fa-angle-left"></i>体験の一覧へ</a></p>

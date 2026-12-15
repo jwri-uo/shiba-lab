@@ -409,16 +409,16 @@
      DAYS は上の行ほど優先する。from と to は「月-日」で、その日を含む（年をまたぐ期間は from を to より後にする）。
      kind: confetti 紙ふぶき、hanabi 花火、sakura 桜、momo 桃の花、snow 雪、leaf 紅葉、star 星、bean 豆、moon 月の重力、tint 色だけ。
      tint: 火花の色（halloween 橙と紫、xmas 赤と緑と金、ajisai 紫陽花、koi こいのぼり）。
-     say: その日に初めてページを開いたとき、火花の横に一度だけ出す一言（無ければ出さない）。
+     say: その日に初めてページを開いたとき、一度だけ出す一言（無ければ出さない）。スマホでも1行に収まるよう、16字までにする。
      確かめるときは、アドレスの後ろに ?fx=1208 のように月日を付けると、その日として開く（?fx=moon は満月の夜） */
   var DAYS = [
-    { from: '12-08', to: '12-08', kind: 'confetti', say: '12月8日は柴原先生の誕生日。今日だけ、火花が紙ふぶきになっています。' },
-    { from: '01-01', to: '01-03', kind: 'hanabi', say: 'あけましておめでとうございます。三が日だけ、火花が花火になります。' },
-    { from: '02-03', to: '02-03', kind: 'bean', say: '節分なので、火花に豆がまじっています。' },
+    { from: '12-08', to: '12-08', kind: 'confetti', say: '柴原先生の誕生日。火花が紙ふぶきに' },
+    { from: '01-01', to: '01-03', kind: 'hanabi', say: 'あけましておめでとうございます' },
+    { from: '02-03', to: '02-03', kind: 'bean', say: '節分。火花に豆がまじる' },
     { from: '03-03', to: '03-03', kind: 'momo' },
     { from: '05-05', to: '05-05', kind: 'tint', tint: 'koi' },
-    { from: '07-07', to: '07-07', kind: 'star', say: '七夕なので、火花が冷えると星になります。' },
-    { from: '07-20', to: '07-20', kind: 'moon', say: '7月20日は、人が初めて月に降りた日（1969年）。火花も月の重力（地球の約1/6）で飛んでいます。' },
+    { from: '07-07', to: '07-07', kind: 'star', say: '七夕。冷えた火花が星になる' },
+    { from: '07-20', to: '07-20', kind: 'moon', say: '月面着陸の日。火花は月の重力で飛ぶ' },
     { from: '10-31', to: '10-31', kind: 'tint', tint: 'halloween' },
     { from: '12-24', to: '12-25', kind: 'snow', tint: 'xmas' },
     { from: '03-25', to: '04-10', kind: 'sakura' },
@@ -453,7 +453,7 @@
   // その日に初めて開いたときだけ、一言を出す（同じ日に別のページを開いても、もう出さない）
   function sayOnce() {
     var text = day && day.say, key = day ? day.from : '';
-    if (!text && moonMode) { text = moonPage ? '月面都市のページなので、火花も月の重力（地球の約1/6）で、空気の抵抗なしに飛んでいます。' : '今夜は満月。火花は月の重力（地球の約1/6）で、空気の抵抗なしに飛んでいます。'; key = moonPage ? 'moonpage' : 'moon'; }
+    if (!text && moonMode) { text = moonPage ? 'このページの火花は、月の重力で飛ぶ' : '今夜は満月。火花は月の重力で飛ぶ'; key = moonPage ? 'moonpage' : 'moon'; }
     if (!text || motion.calm()) return;
     var said = '', stamp = md + '|' + key;
     try { said = localStorage.getItem('shiba-fx-said') || ''; } catch (e) { /* 覚えられない環境では、毎回出す */ }
@@ -462,8 +462,15 @@
     var el = document.createElement('p');
     el.className = 'fx-note'; el.setAttribute('role', 'status'); el.textContent = text;
     page.appendChild(el);   // 火花の canvas と同じ所に置き、火花より手前に出す
-    setTimeout(function () { el.classList.add('is-on'); }, 700);
-    setTimeout(function () { el.classList.remove('is-on'); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 900); }, 9000);
+    // 置き場所は「動きを止める」ボタンの右（名前と帯の間のすき間）。箱の右端は火花の出どころより左に収め、火花を隠さない
+    var place = function () {
+      var p = page.getBoundingClientRect(), t = torch.getBoundingClientRect(), b = document.querySelector('.motion-btn'), r = b && b.getBoundingClientRect();
+      var x = r && r.width ? r.right + 10 : p.left + 20, y = r && r.width ? r.top : p.top + 100, lim = Math.min(t.left + t.width * 0.49 - 8, p.right - 12);
+      el.style.left = Math.round(x - p.left) + 'px'; el.style.top = Math.round(y - p.top) + 'px'; el.style.maxWidth = Math.max(120, Math.round(lim - x)) + 'px';
+    };
+    place(); window.addEventListener('resize', place);
+    setTimeout(function () { place(); el.classList.add('is-on'); }, 700);
+    setTimeout(function () { el.classList.remove('is-on'); setTimeout(function () { window.removeEventListener('resize', place); if (el.parentNode) el.parentNode.removeChild(el); }, 900); }, 7000);
   }
   // 画面の外、裏のタブ、動きを止めている間は、次のコマを予約しない
   function wake() { if (!raf && on && !document.hidden && !motion.calm()) { last = 0; raf = requestAnimationFrame(tick); } }

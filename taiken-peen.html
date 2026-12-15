@@ -83,30 +83,30 @@
   <section class="lh tk" id="d-peen">
     <div class="news__head"><h1 class="news__ttl">ショットピーニング<small>SHOT PEENING</small></h1></div>
     <div class="lsim__box tk__box tk__box--drag">
-      <canvas role="img" aria-label="ショットピーニングの体験。押したままにすると、小さな球が板に当たります"></canvas>
+      <canvas role="img" aria-label="ショットピーニングの体験。押した所から小さな球を飛ばして、板を曲げたり、溶接の止端を守ったりします"></canvas>
       <noscript><p class="lh__no">この体験には JavaScript が必要です。</p></noscript>
     </div>
     <p class="tk__out out" role="status"></p>
     <div class="lh__bar">
-      <div class="lh__grp" role="group" aria-labelledby="tk-g1"><span id="tk-g1">見る所</span><button type="button" data-g="g" data-v="almen" class="is-on" aria-pressed="true">アルメン片</button><button type="button" data-g="g" data-v="toe" aria-pressed="false">溶接の止端</button></div>
-      <div class="lh__grp" role="group" aria-label="操作"><button type="button" data-a="reset">最初から</button><button type="button" class="auto">お手本を見る</button></div>
+      <div class="lh__grp" role="group" aria-labelledby="tk-g1"><span id="tk-g1">お題</span><button type="button" data-g="goal" data-v="free" class="is-on" aria-pressed="true">自由に曲げる</button><button type="button" data-g="goal" data-v="arc" aria-pressed="false">山形</button><button type="button" data-g="goal" data-v="s" aria-pressed="false">S字</button><button type="button" data-g="goal" data-v="flat" aria-pressed="false">まっすぐに直す</button><button type="button" data-g="goal" data-v="toe" aria-pressed="false">溶接の止端</button></div>
+      <div class="lh__grp" role="group" aria-label="操作"><button type="button" data-a="test" hidden>疲労試験</button><button type="button" data-a="reset">最初から</button><button type="button" class="auto">お手本を見る</button></div>
     </div>
     <div class="lh__how">
       <div>
         <h2>あそび方</h2>
         <ol>
-          <li>画面の上の方を押したままにすると、小さな鋼の球が当たります。押したまま左右に動かすと、当てる所が変わります。</li>
-          <li>「アルメン片」では、薄い板の反りが、当てた量とともにどう増えるかを見ます。</li>
-          <li>「溶接の止端」では、溶接の継ぎ目の縁（止端）に球を当てて、表面の残留応力の変わり方を見ます。</li>
-          <li>「お手本を見る」で、両方を続けて見られます。</li>
+          <li>板の上か下を押したままにすると、押した所から小さな鋼の球が飛びます。押したまま動かすと、好きな所に当てられます。</li>
+          <li>球を当てた面は伸びるので、その面がふくらむように板が曲がります。上の面に当てると山形に、下の面に当てると谷形になります。</li>
+          <li>「山形」「S字」「まっすぐに直す」では、点線の形に合わせます。一致が85%以上で合格です。当てた跡は消せないので、やり直すときは「最初から」。</li>
+          <li>「溶接の止端」では、数の限られた球で、疲労き裂の出やすい溶接の縁（止端）を守ります。4つとも守れたら「疲労試験」で確かめます。</li>
         </ol>
       </div>
       <div>
         <h2>ショットピーニングとは</h2>
         <p>小さな鋼の球を金属の表面に高速で当て、表面に圧縮の残留応力を残す加工です。溶接の止端のように疲労き裂が出やすい所に当てると、き裂ができにくく、進みにくくなります。</p>
-        <p>どれだけ当てたかは、アルメン片という薄い板の反りで確かめます。当てるほど反りますが、表面が跡でおおわれると、それ以上はほとんど増えません。</p>
+        <p>当てた面は伸びようとするので、薄い板は当てた面がふくらむように曲がります。この性質を使って、航空機の主翼の外板のような大きな曲面を作る方法もあります（ピーン成形）。</p>
         <p>研究テーマ: <a href="theme-09.html">ショットピーニング解析</a></p>
-        <p class="lh__note">※この画面は考え方を示す簡易デモです。研究室の解析コードそのものではありません。反りは跡のついた面の割合に比例するとし、残留応力は深さ方向の簡単な式で描いています。</p>
+        <p class="lh__note">※この画面は考え方を示す簡易デモです。研究室の解析コードそのものではありません。板の曲がりは、上と下の面の跡のついた割合の差に比例するとし、止端の応力は、引張の山から当てた量に応じた圧縮を引く簡単な式で描いています。</p>
       </div>
     </div>
     <p class="tk__back"><a href="taiken.html"><i class="fa fa-angle-left"></i>体験の一覧へ</a></p>

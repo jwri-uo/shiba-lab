@@ -82,21 +82,23 @@
     <div class="main">
   <section class="lh tk" id="d-am">
     <div class="news__head"><h1 class="news__ttl">金属AM<small>METAL ADDITIVE MANUFACTURING</small></h1></div>
-    <div class="lsim__box tk__box">
-      <canvas role="img" aria-label="金属AMの体験。台の板の上に金属を1層ずつ積んで、壁を作ります"></canvas>
+    <div class="lsim__box tk__box tk__box--drag">
+      <canvas role="img" aria-label="金属AMの体験。押したまま左右に動かすと、トーチの下に金属が積もります"></canvas>
       <noscript><p class="lh__no">この体験には JavaScript が必要です。</p></noscript>
     </div>
     <p class="tk__out out" role="status"></p>
     <div class="lh__bar">
-      <div class="lh__grp" role="group" aria-label="操作"><button type="button" data-a="add">1層積む</button><button type="button" data-a="wait">待つ</button><button type="button" data-a="reset">最初から</button><button type="button" class="auto">お手本を見る</button></div>
+      <div class="lh__grp" role="group" aria-labelledby="tk-g1"><span id="tk-g1">お題</span><button type="button" data-g="goal" data-v="free" class="is-on" aria-pressed="true">自由に積む</button><button type="button" data-g="goal" data-v="wall" aria-pressed="false">壁</button><button type="button" data-g="goal" data-v="steps" aria-pressed="false">階段</button><button type="button" data-g="goal" data-v="pillars" aria-pressed="false">2本の柱</button></div>
+      <div class="lh__grp" role="group" aria-label="操作"><button type="button" data-a="wait">待つ</button><button type="button" data-a="reset">最初から</button><button type="button" class="auto">お手本を見る</button></div>
     </div>
     <div class="lh__how">
       <div>
         <h2>あそび方</h2>
         <ol>
-          <li>「1層積む」で、台の板の上に金属を1層ずつ積んで、壁を作ります。</li>
-          <li>待たずに続けて積むと、壁に熱がたまります。熱い壁に積んだ層は低く広くなり、壁の端がだれます。</li>
-          <li>「待つ」で壁を冷ましてから積むと、形がそろいます。台の板は、積むほど反ります。</li>
+          <li>押したまま左右に動かすと、トーチの下に溶けた金属が積もります。行ったり来たりして、1層ずつ積み上げます。</li>
+          <li>同じ所に続けて積むと熱がたまり、溶けた金属が流れて低く広がります。赤く光っている所が熱い所です。</li>
+          <li>冷めるのを待つか、「待つ」で冷ましてから積むと、形がくずれません。台の板は、積むほど反ります。</li>
+          <li>「壁」「階段」「2本の柱」では、点線の形に合わせます。一致が80%以上で合格です。</li>
         </ol>
       </div>
       <div>
@@ -104,7 +106,7 @@
         <p>金属の粉やワイヤーを熱で溶かしながら1層ずつ積んで、立体の形を作る方法です（金属の3Dプリンター）。</p>
         <p>積むたびに熱が入るので、熱のたまり方が、形のくずれや台の板の反り、残留応力を左右します。</p>
         <p>研究テーマ: <a href="theme-08.html">金属AM</a></p>
-        <p class="lh__note">※この画面は考え方を示す簡易デモです。研究室の解析コードそのものではありません。層の高さと幅は、壁にたまった熱で決まる簡単な式で表しています。</p>
+        <p class="lh__note">※この画面は考え方を示す簡易デモです。研究室の解析コードそのものではありません。壁の高さを横に並べた160本の柱で表し、熱がたまった所ほど、積もる金属が広がって流れるとしています。熱は時間とともに冷め、横へ伝わります。</p>
       </div>
     </div>
     <p class="tk__back"><a href="taiken.html"><i class="fa fa-angle-left"></i>体験の一覧へ</a></p>

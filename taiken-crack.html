@@ -82,30 +82,31 @@
     <div class="main">
   <section class="lh tk" id="d-crack">
     <div class="news__head"><h1 class="news__ttl">凝固割れ<small>SOLIDIFICATION CRACKING</small></h1></div>
-    <div class="lsim__box tk__box">
-      <canvas role="img" aria-label="凝固割れの体験。溶接の速さを変えると、溶融池の形と結晶の育ち方が変わります"></canvas>
+    <div class="lsim__box tk__box tk__box--drag">
+      <canvas role="img" aria-label="凝固割れの体験。押したまま動かすと、その道筋に溶接のビードが引かれます。速く動かしすぎると割れます"></canvas>
       <noscript><p class="lh__no">この体験には JavaScript が必要です。</p></noscript>
     </div>
     <p class="tk__out out" role="status"></p>
     <div class="lh__bar">
-      <div class="lh__grp" role="group" aria-label="溶接の速さ"><label>遅い <input type="range" min="0" max="100" value="20" aria-label="溶接の速さ"> 速い</label></div>
-      <div class="lh__grp" role="group" aria-label="操作"><button type="button" class="auto">お手本を見る</button></div>
+      <div class="lh__grp" role="group" aria-labelledby="tk-g1"><span id="tk-g1">お題</span><button type="button" data-g="goal" data-v="free" class="is-on" aria-pressed="true">自由に引く</button><button type="button" data-g="goal" data-v="seam" aria-pressed="false">継ぎ目を3秒で</button></div>
+      <div class="lh__grp" role="group" aria-label="操作"><button type="button" data-a="reset">最初から</button><button type="button" class="auto">お手本を見る</button></div>
     </div>
     <div class="lh__how">
       <div>
         <h2>あそび方</h2>
         <ol>
-          <li>つまみで、溶接の速さを変えます。</li>
-          <li>速くすると、溶融池（溶けた金属のたまり）が、涙のような細長い形になります。</li>
-          <li>結晶（柱状晶）は、溶融池の縁から中心へ向かって育ちます。中心線で正面からぶつかると、割れが出やすくなります。</li>
+          <li>板の上を押したまま動かすと、トーチがついてきて、その道筋に溶接のビード（溶けて固まった金属の筋）が引かれます。</li>
+          <li>動かす速さが、そのまま溶接の速さです。速いほど溶融池（溶けた金属のたまり）が細長い涙形になり、速すぎるとビードの中心に割れが出ます。</li>
+          <li>右上の拡大図で、いまの速さでの溶融池の形と、結晶（柱状晶）の育つ向きが見られます。</li>
+          <li>「継ぎ目を3秒で」では、点線の継ぎ目を端から端まで、割らずに3秒以内で溶接します。遅すぎても、速すぎてもいけません。</li>
         </ol>
       </div>
       <div>
         <h2>凝固割れとは</h2>
         <p>溶接金属が固まる最後の瞬間に、結晶のすき間に残った液体の膜が、縮む力で引き裂かれてできる割れです。</p>
-        <p>溶接が速いほど溶融池が細長くなり、結晶が中心線で正面からぶつかるので、割れやすくなります。</p>
+        <p>溶接が速いほど溶融池が細長くなり、結晶が中心線で正面からぶつかるので、割れやすくなります。速く溶接したい現場では、割れない速さの見きわめが大切です。</p>
         <p>研究テーマ: <a href="theme-10.html">高温割れ・健全性評価</a></p>
-        <p class="lh__note">※この画面は考え方を示す簡易デモです。研究室の解析コードそのものではありません。溶融池の形を楕円から涙形へ変えるだけで速さを表し、結晶は溶融池の縁に垂直に育つとしています。</p>
+        <p class="lh__note">※この画面は考え方を示す簡易デモです。研究室の解析コードそのものではありません。溶融池の形を楕円から涙形へ変えるだけで速さを表し、結晶は溶融池の縁に垂直に育つとしています。中心線で結晶がぶつかる角度が55°を超えると割れるとしています。</p>
       </div>
     </div>
     <p class="tk__back"><a href="taiken.html"><i class="fa fa-angle-left"></i>体験の一覧へ</a></p>
