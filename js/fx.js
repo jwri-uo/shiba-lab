@@ -637,7 +637,7 @@
     for (i = 0; i < rs.length; i++) if (hit(rs[i].getBoundingClientRect())) return true;
     return false;
   }
-  var DM = window.DeviceMotionEvent, needAsk = !!(DM && typeof DM.requestPermission === 'function'), askNow = false, asked = false;
+  var DM = window.DeviceMotionEvent;
   document.addEventListener('pointerup', function (e) {
     if ((e.pointerType === 'mouse' && e.button !== 0) || !on || motion.calm() || !nearSparks(e.clientX, e.clientY)) return;
     var ctl = e.target && e.target.closest && e.target.closest('a, button, input, select, textarea, summary, label, video, canvas, [role="button"]');   // canvas = 計算の画面を触った分は数えない
@@ -648,7 +648,6 @@
     lastTap = now;
     heat = Math.min(HEAT_MAX, heat + 1 + 0.6 * combo);
     burst += Math.min(160, 20 + 10 * combo);
-    if (needAsk && !asked && combo >= 3 && e.pointerType === 'touch') askNow = true;
     wake();
   }, { passive: true });
   // 火花に使った押し方では、リンクを開かない（押した所の近くで1秒以内に来た click だけを止める。キーボードの Enter では開く）
@@ -659,8 +658,7 @@
   }, true);
 
   // 振る: 重力を除いた加速度が 12 m/s² を超えた分だけ熱を足す（歩く程度では足さない）。
-  // iPhone は端末の動きを読むのに許可が要り、指を離したときの処理（touchend）の中でしか聞けないので、火花の近くを続けて3回押したときに1回だけ聞く。
-  // 許可の要らない端末（Android など）では、聞かなくても届く
+  // 許可の要らない端末（Android など）だけで効く。iPhone は端末の動きを読むのに許可が要るが、許可を聞く画面は出さない決まりなので、iPhone では振っても増えない
   var listening = false, gx = 0, gy = 0, gz = 0, hasG = false;
   function onShake(e) {
     if (!on || document.hidden || motion.calm()) return;
@@ -681,12 +679,6 @@
     listening = want;
     if (want) window.addEventListener('devicemotion', onShake); else window.removeEventListener('devicemotion', onShake);
   }
-  if (needAsk) document.addEventListener('touchend', function () {
-    if (!askNow) return;
-    askNow = false;
-    asked = true;
-    try { var pr = DM.requestPermission(); if (pr && pr.catch) pr.catch(function () { /* 断られたら振る方は届かないだけ */ }); } catch (er) { /* 同上 */ }
-  }, { passive: true });
 
   fit();
   window.addEventListener('resize', fit);
