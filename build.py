@@ -1086,11 +1086,23 @@ def describe(name, body):
     return DESCRIPTION
 
 
+OGP_VER = {}
+
+
+def ogp_version(path):
+    """共有の画像の URL に付ける、中身から作った印。LINE などは画像を URL ごとに覚えているので、画像を差し替えたら URL も変える"""
+    if path not in OGP_VER:
+        with open(path, 'rb') as fp:
+            OGP_VER[path] = '?v=' + hashlib.sha1(fp.read()).hexdigest()[:8]
+    return OGP_VER[path]
+
+
 def auto_head(name, title, body, by_file):
     """<head> の中の、自動で付ける行（説明文、共有したときの題名・画像、検索よけなど）"""
     n = by_file.get(name)
     desc = html.escape(describe(name, body), quote=True)
     pic = n['first'] if n and n['first'] else 'img/ogp.jpg'
+    pic_url = urllib.parse.quote(pic, safe="/") + (ogp_version(pic) if pic == 'img/ogp.jpg' else '')
     lines = []
     if name == '404.html':   # どの場所から開かれても部品を読めるように、サイトの場所を基準にする
         lines.append(f'<base href="{SITE_URL}">')
@@ -1099,7 +1111,7 @@ def auto_head(name, title, body, by_file):
               f'<meta property="og:description" content="{desc}">',
               f'<meta property="og:type" content="{"article" if n else "website"}">',
               f'<meta property="og:url" content="{SITE_URL}{"" if name == "index.html" else name}">',
-              f'<meta property="og:image" content="{SITE_URL}{html.escape(urllib.parse.quote(pic, safe="/"), quote=True)}">',   # 空白や日本語の名前の写真も、正しい URL にする
+              f'<meta property="og:image" content="{SITE_URL}{html.escape(pic_url, quote=True)}">',   # 空白や日本語の名前の写真も、正しい URL にする
               f'<meta property="og:site_name" content="{SUFFIX.lstrip("｜")}">',
               '<meta name="twitter:card" content="summary_large_image">']
     if SEARCH and name != '404.html' and not name.startswith(SKIP):
