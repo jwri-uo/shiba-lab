@@ -527,6 +527,9 @@
   var kind = day ? day.kind : '', cols = day ? TINTS[day.tint || (kind === 'hanabi' ? 'hanabi' : '')] || null : null;
   var GRAV = moonMode ? 0.02 : 0.12, DRAG = moonMode ? 1 : 0.985, LIFE = moonMode ? 0.6 : 1;   // 月: 重力は地球の約1/6、空気の抵抗なし
   var deco = [], DECO_MAX = 120, nextFw = 0;
+  // 明るい地（style.css の --fx-ground: light）では、白や淡い黄の火花・飾りが地に溶けて見えないので、同じ色合いの濃い色にし、重なりも足し合わせない
+  var LIGHT = getComputedStyle(document.documentElement).getPropertyValue('--fx-ground').trim() === 'light';
+  if (LIGHT) { TINTS.xmas[2] = TINTS.koi[2] = [222, 160, 30]; TINTS.hanabi[1] = [230, 160, 20]; TINTS.hanabi[2] = [60, 180, 90]; TINTS.hanabi[4] = [150, 110, 240]; }
   // その日に初めて開いたときだけ、一言を出す（同じ日に別のページを開いても、もう出さない）
   function sayOnce() {
     var text = day && day.say, key = day ? day.from : '';
@@ -576,6 +579,11 @@
 
   // 火花の色（life が 1→0 で黄白→赤。熱 h が高いほど白に寄せる）。c があれば、その色を明るいほど白に寄せる
   function color(L, h, c) {
+    if (LIGHT) {
+      var al = Math.pow(L, 0.7).toFixed(2);
+      if (c) return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + al + ')';
+      return 'rgba(' + ((200 + 55 * L) | 0) + ',' + Math.min(200, (70 + 100 * L + 2 * h) | 0) + ',' + Math.min(120, (10 + 40 * L * L + 2 * h) | 0) + ',' + al + ')';
+    }
     if (c) { var wt = 0.35 * L * L; return 'rgba(' + ((c[0] + (255 - c[0]) * wt) | 0) + ',' + ((c[1] + (255 - c[1]) * wt) | 0) + ',' + ((c[2] + (255 - c[2]) * wt) | 0) + ',' + L.toFixed(2) + ')'; }
     return 'rgba(255,' + Math.min(255, (140 + 100 * L + 2 * h) | 0) + ',' + Math.min(255, (40 + 120 * L * L + 3 * h) | 0) + ',' + L.toFixed(2) + ')';
   }
@@ -608,6 +616,7 @@
     deco.push({ x: p.x, y: p.y, vx: p.vx * 0.3, vy: p.vy * 0.3, a: Math.random() * 6.283, va: (Math.random() - 0.5) * 0.12, t: 0, ph: Math.random() * 6.283, life: 1, sz: 0.7 + Math.random() * 0.6, c: (Math.random() * 6) | 0 });
   }
   var LEAF = ['226,72,40', '240,130,40', '214,160,40'], PAPER = ['255,107,107', '255,217,61', '107,203,119', '77,150,255', '243,247,253', '255,159,243'];
+  if (LIGHT) { PAPER[1] = '230,170,20'; PAPER[4] = '150,110,240'; }
   function drawDeco(f) {
     var cf = DECO[kind], k, d;
     if (!cf || !deco.length) return;
@@ -620,15 +629,15 @@
       if (d.life <= 0 || d.y > H) { deco[k] = deco[deco.length - 1]; deco.pop(); continue; }
       var al = Math.min(1, d.life * 2).toFixed(2), r = d.sz * dpr;
       ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.a);
-      if (kind === 'snow') { ctx.fillStyle = 'rgba(240,248,255,' + al + ')'; ctx.beginPath(); ctx.arc(0, 0, 1.7 * r, 0, 6.283); ctx.fill(); }
-      else if (kind === 'sakura' || kind === 'momo') { ctx.fillStyle = (kind === 'sakura' ? 'rgba(255,196,214,' : 'rgba(255,140,180,') + al + ')'; ctx.beginPath(); ctx.ellipse(0, 0, 3.4 * r, 1.9 * r, 0, 0, 6.283); ctx.fill(); }
+      if (kind === 'snow') { ctx.fillStyle = 'rgba(240,248,255,' + al + ')'; ctx.beginPath(); ctx.arc(0, 0, 1.7 * r, 0, 6.283); ctx.fill(); if (LIGHT) { ctx.strokeStyle = 'rgba(110,150,205,' + al + ')'; ctx.lineWidth = 0.8 * dpr; ctx.stroke(); } }
+      else if (kind === 'sakura' || kind === 'momo') { ctx.fillStyle = (kind === 'sakura' ? (LIGHT ? 'rgba(245,150,185,' : 'rgba(255,196,214,') : 'rgba(255,140,180,') + al + ')'; ctx.beginPath(); ctx.ellipse(0, 0, 3.4 * r, 1.9 * r, 0, 0, 6.283); ctx.fill(); }
       else if (kind === 'leaf') {
         ctx.fillStyle = 'rgba(' + LEAF[d.c % 3] + ',' + al + ')'; ctx.beginPath();
         for (var q = 0; q < 10; q++) { var rr = (q % 2 ? 1.5 : 3.8) * r, an = q * 0.6283; ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); }
         ctx.closePath(); ctx.fill();
       } else if (kind === 'star') {
         var tw = 0.55 + 0.45 * Math.sin(d.t * 0.25 + d.ph);
-        ctx.fillStyle = 'rgba(255,236,150,' + (al * tw).toFixed(2) + ')'; ctx.beginPath();
+        ctx.fillStyle = 'rgba(' + (LIGHT ? '230,170,30,' : '255,236,150,') + (al * tw).toFixed(2) + ')'; ctx.beginPath();
         ctx.moveTo(0, -4 * r); ctx.lineTo(0.9 * r, 0); ctx.lineTo(0, 4 * r); ctx.lineTo(-0.9 * r, 0); ctx.closePath();
         ctx.moveTo(-4 * r, 0); ctx.lineTo(0, 0.9 * r); ctx.lineTo(4 * r, 0); ctx.lineTo(0, -0.9 * r); ctx.closePath(); ctx.fill();
       } else if (kind === 'confetti') { ctx.scale(1, Math.cos(d.t * 0.12 + d.ph)); ctx.fillStyle = 'rgba(' + PAPER[d.c] + ',' + al + ')'; ctx.fillRect(-2.4 * r, -1.3 * r, 4.8 * r, 2.6 * r); }
@@ -655,7 +664,7 @@
         if (burst) { emit(ox, oy, burst, heat + 8); burst = 0; }
         if (kind === 'hanabi' && now >= nextFw) { if (nextFw) rocket(ox, oy); nextFw = now + 1600 + Math.random() * 1600; }
       }
-      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalCompositeOperation = LIGHT ? 'source-over' : 'lighter';
       // 粒が多いときは、明るさと太さの近いものを束ねて描く（1粒ずつだとスマホでコマが落ちる）。線の端の丸めも省く
       var many = parts.length > 300, hot = 0;
       ctx.lineCap = many ? 'butt' : 'round';

@@ -796,3 +796,148 @@ html.is-zoom { overflow: hidden; }
 .e404 { max-width: 720px; margin: 0 0 18px; }
 .e404 canvas { display: block; width: 100%; border: 1px solid var(--line); cursor: crosshair; touch-action: none; }
 .e404__out { margin: 8px 0 0; font-size: 13.5px; color: var(--sub); }
+
+/* ==== 明るい見た目（2026-12-15 先生の希望で採用。薄い灰色の地に白い箱、メニューの帯は紺） ====
+   上の暗い見た目の指定に、色だけを上書きする。暗い見た目に戻すときは、この区切りから下を消す */
+:root { --fx-ground: light; --sub: #5b6b82; --memorial-hi: #1b62d8; }   /* --fx-ground は fx.js が火花の色を明るい地に合わせる印。補足の字と、指した所・選んだ所の青は濃くする */
+/* 本文の部分 */
+body { color: #1c2a40; background: #fff; background-image: none; }
+.beams { opacity: .25; }
+/* お知らせの見出しと一覧へのボタン */
+.news__ttl { color: #14233d; }
+.news__ttl small { color: #1b62d8; }
+.news__more { background: rgba(27,98,216,.5); }
+.news__more a { background: #fff; color: #14233d; }
+/* 記事のカード */
+.cards a { background: #fff; border-color: #d3ddea; box-shadow: 0 2px 10px rgba(20,40,80,.08); color: #1c2a40; }
+.cards a:hover { border-color: #4ea0ff; box-shadow: 0 4px 16px rgba(27,98,216,.18); }
+.cards__ttl { color: #14233d; }
+.cards a::after { color: #1b62d8; }
+.cards__cat { background: #e2eeff; color: #1b4fa8; }
+.cards__meta { color: #5b6b82; }
+.cards li:first-child a { border-color: #4ea0ff; box-shadow: 0 0 0 1px rgba(78,160,255,.35), 0 4px 16px rgba(27,98,216,.16); }
+.cards a::before { opacity: .4; }
+/* 流れる文字 */
+.ticker { border-color: #d6dfeb; background: linear-gradient(90deg, rgba(47,127,232,.08), rgba(255,255,255,0) 50%, rgba(47,127,232,.08)); }
+.ticker span { color: rgba(27,98,216,.35); }
+.ticker span:nth-child(4n+1) { color: #1b62d8; text-shadow: none; }
+.ticker span:not(:nth-child(4n+1)) { -webkit-text-stroke: 1px rgba(27,98,216,.5); }
+/* 下の層のページの本文 */
+.doc { background: #fff; border-color: #d6dfeb; color: #1c2a40; }
+.doc strong { color: #0e1b30; }
+.doc a { color: #1559c8; }
+.doc h3 { color: #0e1b30; box-shadow: none; border-left-color: #2f7fe8; }
+.doc img { border-color: #d6dfeb; background: #f3f6fa; box-shadow: none; }
+.doc__scroll { border-color: #d6dfeb; }
+.doc td, .doc th { border-bottom-color: #e1e8f1; border-right-color: #e9eef5; }
+.doc tr:nth-child(even) td { background: #f6f9fc; }
+.doc td[colspan]:only-child { background: linear-gradient(90deg, rgba(47,127,232,.22), rgba(47,127,232,.04)); }
+.doc td.num { color: #1559c8; }
+.doc th { background: #e8f0fb; }
+.doc__src { border-top-color: #e1e8f1; color: #5b6b82; }
+.doc__toc ul { border-color: #d6dfeb; background: #f6f9fc; }
+.doc__toc a { border-color: rgba(27,98,216,.35); color: #1c2a40; }
+.doc__toc a:hover { background: rgba(47,127,232,.1); color: #0e1b30; }
+.doc__toc a span { color: #5b6b82; }
+.doc__lead { background: rgba(47,127,232,.06); color: #3b4a60; border-left-color: rgba(27,98,216,.4); }
+.doc__fold { border-color: #d6dfeb; }
+.doc__fold summary { background: linear-gradient(90deg, rgba(47,127,232,.14), rgba(47,127,232,.02)); }
+.doc__fold .doc__scroll { border-top-color: #d6dfeb; }
+.doc hr { border-top-color: #d6dfeb; }
+.doc h2 small, .doc__hint { color: #5b6b82; }
+.doc video { border-color: #d6dfeb; box-shadow: none; }
+.doc__scroll.is-wide { box-shadow: inset -14px 0 12px -12px rgba(27,98,216,.35); }
+/* 横のメニュー */
+.side { background: #fff; border-color: #d6dfeb; box-shadow: 0 2px 10px rgba(20,40,80,.06); color: #1c2a40; }
+.side__grp { border-bottom-color: #e1e8f1; }
+.side__grp summary { background: linear-gradient(90deg, rgba(47,127,232,.14), rgba(47,127,232,.02)); color: #14233d; }
+.side__grp summary::after { color: #5b6b82; }
+.side__grp a { color: #1c2a40; }
+.side__grp a .fa { color: #1b62d8; }
+.side__grp a:hover, .side__grp summary:hover { color: #1b62d8; }
+.side__grp a.is-current { background: rgba(47,127,232,.1); color: #0e1b30; border-left-color: #2f7fe8; }
+/* 写真館・ギャラリー */
+.gal li { border-color: #d6dfeb; background: #fff; }
+.gal b { color: #0e1b30; }
+.gal span { color: #3b4a60; }
+.gal small { color: #5b6b82; }
+.pics figcaption { color: #3b4a60; }
+/* お知らせの一覧と記事 */
+.news__nav a { border-color: rgba(27,98,216,.35); color: #1c2a40; }
+.news__nav a:hover { background: rgba(47,127,232,.1); color: #0e1b30; }
+.newslist { border-top-color: #e1e8f1; }
+.newslist a { border-bottom-color: #e1e8f1; color: #1c2a40; }
+.newslist a:hover { background: rgba(47,127,232,.07); color: #0e1b30; }
+.newslist__pic { border-color: #d6dfeb !important; background: #f3f6fa !important; }
+.newslist a > .newslist__ttl:only-child { color: #1559c8; }
+/* 色分けの表（研究実績など） */
+.doc td.is-kind[data-kind]:not([data-kind="paper"], [data-kind=""]) { color: #0e1b30; background: rgba(var(--k), .28); }
+.kind-legend, .kind-legend span { color: #3b4a60; }
+.doc--awards tr { border-bottom-color: #e1e8f1; }
+.doc--awards tr:nth-child(even) { background: #f6f9fc; }
+.doc--awards td:first-child { color: #1559c8; }
+/* そのほか */
+.pagelist a { border-color: #d6dfeb; background: #fff; color: #1c2a40; }
+.totop { background: #fff; border-color: #d6dfeb; color: #1b62d8; box-shadow: 0 2px 10px rgba(20,40,80,.12); }
+.ft { border-top-color: #d6dfeb; color: #5b6b82; }
+.ft__big { color: rgba(47,127,232,.06); -webkit-text-stroke: 1px rgba(27,98,216,.3); }
+.fx-note { background: #fff; color: #1c2a40; border-color: #d6dfeb; }
+.theme a { border-color: rgba(27,98,216,.45); box-shadow: 0 2px 10px rgba(20,40,80,.08); }
+.themes__note { color: #5b6b82; }
+/* ヘッダー・写真の帯・タイル・ページの見出し */
+.hd__logo { filter: brightness(0); opacity: .88; }
+.hd__univ, .hd__inst, .hd__lab b, .hd__lab span { color: #14233d; }
+.hd__inst, .hd__lab { border-left-color: rgba(20,35,61,.25); }
+.hd__lab small, .hd__univ small, .hd__inst small { color: #4d5f7a; text-shadow: none; }
+.motion-btn { border-color: rgba(27,98,216,.45); background: #fff; color: #14233d; }
+/* 写真の帯 */
+.hero__slides { background: none; }
+.hero.is-strip .hero__slide::after { background: rgba(255,255,255,.72); }
+.hero__copy, .hero__lead, .hero__en { color: #fff; }
+.hero__nav::before { background: none; box-shadow: none; }
+.hero__count { color: #3b4a60; text-shadow: none; }
+.hero__count b { color: #14233d; }
+.hero__dot::before { background: rgba(20,35,61,.22); }
+.hero__play { background: #fff; color: #1b62d8; border-color: rgba(27,98,216,.5); }
+.hero__menu::before { background: rgba(255,255,255,.9); }
+.hero__menu::after { border-color: rgba(27,98,216,.35); }
+.hero__menu a { color: #14233d; text-shadow: none; }
+.hero__menu a .fa { color: #1b62d8; }
+.hero__menu a::after { color: #6b7c95; }
+.hero__menu li { border-image: linear-gradient(90deg, transparent 20px, rgba(20,35,61,.12) 110px) 1; }
+/* タイル */
+.tiles a { background: #fff; color: #14233d; }
+.tiles span { background: linear-gradient(rgba(255,255,255,0), rgba(255,255,255,.96) 55%); color: #14233d; }
+.tiles a::before { opacity: .4; }
+/* ページの見出し（写真の上の字は白のまま、写真の無い見出しは白い地に） */
+.phero__ttl, .phero__lead, .phero__ttl small { color: #fff; }
+.phero--plain { background: linear-gradient(100deg, rgba(47,127,232,.16), rgba(47,127,232,0) 64%); border-bottom-color: rgba(27,98,216,.3); }
+.phero--plain .phero__ttl, .phero--plain .phero__lead { color: #14233d; text-shadow: none; }
+.phero--plain .phero__ttl small { color: #1b62d8; }
+/* 地は薄い灰色、メニューの帯は紺のまま */
+body { background: #eef2f7; }
+.gn { color: #f3f7fd; }
+.hd__lab small { text-shadow: none; }
+/* 暗いまま残す所（メニューの帯、写真を大きく出す画面、計算の画面、写真の上の題名）では、字と青を明るいままにする */
+.gn a:hover .fa, .gn a:hover, .zoom__btn:hover { color: #6db6ff; }
+.zoom__btn:hover { border-color: #6db6ff; }
+.gn :focus-visible, .zoom :focus-visible { outline-color: #6db6ff; }
+.lsim__box, .theme__cap { color: #f3f7fd; }
+.lh__no { color: #b4c6e2; }
+/* スマホ・タブレットでは、トップの標語は写真の下、目次は写真の外に出るので、明るい地の字と白い箱にする */
+@media (max-width: 960px) {
+  .hero__lead { color: #14233d; text-shadow: none; }
+  .hero__en { color: #4d5f7a; }
+  .hero__menu { border-color: #d6dfeb; background: #fff; box-shadow: 0 2px 10px rgba(20,40,80,.06); }
+}
+/* 体験のページ */
+.lh__how h2 { color: #14233d; }
+.lh__bar button { background: #fff; color: #14233d; border-color: rgba(27,98,216,.45); }
+.lh__bar button:hover { border-color: #1b62d8; }
+.lh__bar button.is-on { color: #fff; border-color: #1b62d8; box-shadow: 0 0 8px rgba(27,98,216,.35); }
+.tk__cards .cards__ttl b { color: #14233d; }
+.tk__out .ok { color: #1d7a35; }
+.tk__out .ng { color: #b54a00; }
+.newslist a:hover > .newslist__ttl:only-child { color: #0e1b30; }
+/* スマホでは英語の所属名の右端が溶接の画像の暗い所にかかるので、字の周りを地の色でふちどる */
+@media (max-width: 960px) { .hd__lab small { text-shadow: 0 0 4px #eef2f7, 0 0 2px #eef2f7, 0 0 1px #eef2f7; } }
