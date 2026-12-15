@@ -336,7 +336,7 @@
       return { a, d, h, G, P, th };
     }
     const SHC = []; for (let k = 0; k <= 20; k++) SHC.push(makeShape(k / 20));   // 速さ 0.05 刻みの形を先に作っておく
-    const shapeOf = v => SHC[Math.round(clamp(v, 0, 1) * 20)];
+    const shapeOf = v => SHC[Math.round(clamp(v, 0, 1) * 20)], DMAX = SHC[20].d[M + 1];
     const R = rnd(10), GCOL = []; for (let k = 0; k < 16; k++) GCOL.push(`hsl(${(205 + 30 * R()) | 0},${(10 + 14 * R()) | 0}%,${(46 + 28 * R()) | 0}%)`);
     const lA = document.createElement('canvas'), lB = document.createElement('canvas'), ca = lA.getContext('2d'), cb = lB.getContext('2d');
     const cover = new Uint8Array(SEAM), crk = new Uint8Array(SEAM);
@@ -393,7 +393,8 @@
     });
     // 右上の拡大図: いまの速さでの溶融池と柱状晶（どの結晶も同じ形を、横にずらして並べる）
     function inset(ctx, g, vv) {
-      const { ix0, iy0, iw, ih, s } = g, S = shapeOf(vv), B = ih * 0.26, yc = iy0 + ih * 0.5, xs = ix0 + iw * 0.74, n = S.P.length, gEnd = S.G[n - 1] * B;
+      // いちばん速いときの溶融池でも、後ろに割れの見える所が 3 割残る大きさで描く
+      const { ix0, iy0, iw, ih, s } = g, S = shapeOf(vv), xs = ix0 + iw * 0.84, B = Math.min(ih * 0.26, 0.68 * (xs - ix0) / DMAX), yc = iy0 + ih * 0.5, n = S.P.length, gEnd = S.G[n - 1] * B;
       ctx.save(); if (torch && torch.x > ix0 - 2 * g.B && torch.y < iy0 + ih + 2 * g.B) ctx.globalAlpha = 0.3;   // トーチが下に来たら、すかす
       ctx.save(); ctx.beginPath(); ctx.rect(ix0, iy0, iw, ih); ctx.clip();
       ctx.fillStyle = '#4a5670'; ctx.fillRect(ix0, iy0, iw, ih);
