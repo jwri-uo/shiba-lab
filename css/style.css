@@ -939,5 +939,7 @@ body { background: #eef2f7; }
 .tk__out .ok { color: #1d7a35; }
 .tk__out .ng { color: #b54a00; }
 .newslist a:hover > .newslist__ttl:only-child { color: #0e1b30; }
+/* 溶接の画像の下の端がメニューの帯の下へはみ出す分（PC の幅で 42px。暗い地では見えなかった）を、ヘッダーの下の端で切る。上と左右は切らない */
+.hd { -webkit-clip-path: inset(-400px -400px -6px -400px); clip-path: inset(-400px -400px -6px -400px); }
 /* スマホでは英語の所属名の右端が溶接の画像の暗い所にかかるので、字の周りを地の色でふちどる */
 @media (max-width: 960px) { .hd__lab small { text-shadow: 0 0 4px #eef2f7, 0 0 2px #eef2f7, 0 0 1px #eef2f7; } }
