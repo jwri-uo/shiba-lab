@@ -29,8 +29,8 @@
   var RIBS = [5.5, 13.5, 21.5];
   var WELDS = RIBS.map(function (y, i) { return { pts: i % 2 ? [[45, y], [2, y]] : [[2, y], [45, y]], side: 1 }; });
   GOALS.fix = WELDS.map(function (g) { return { pts: g.pts, side: -1 }; });
-  var TEXT = { free: '板の上をなぞると、その線をバーナーが加熱します。', goal: '板の上をなぞって加熱線を引き、うすい橙の網（目標の形）に近づけよう。一致度' + Math.round(VIEW.pass * 100) + '%で合格。迷ったらヒント。', done: '合格！ 目標の形になりました。', demo: 'お手本です。「最初から」を押して、自分でやってみよう。',
-               fix: '補強材の溶接で板が反りました。「裏から」に切り替えて補強材の真裏をなぞり、平らに戻そう。一致度' + Math.round(VIEW.pass * 100) + '%で合格。', fixed: '合格！ 平らに戻りました。',
+  var TEXT = { free: '板の上をなぞると、その線をバーナーが加熱します。', goal: '板の上をなぞって加熱線を引き、うすい橙の網（目標の形）に近づけよう。' + Math.round(VIEW.pass * 100) + '点で合格。迷ったらヒント。', done: '合格！ 目標の形になりました。', demo: 'お手本です。「最初から」を押して、自分でやってみよう。',
+               fix: '補強材の溶接で板が反りました。「裏から」に切り替えて補強材の真裏をなぞり、平らに戻そう。' + Math.round(VIEW.pass * 100) + '点で合格。', fixed: '合格！ 平らに戻りました。',
                hand: '板の上を押したまま動かすと、バーナーがついてきます。機械と同じくらいの速さで、一定に動かそう。' };
 
   var nx = VIEW.nx, ny = VIEW.ny, n = nx * ny, M = new PlateModel(nx, ny);
@@ -42,7 +42,14 @@
   var yaw = -0.5, pitch = 1.0, yawTo = -0.5, pitchTo = 1.0, W = 0, H = 0, dpr = 1;
   var PX = new Float32Array(n), PY = new Float32Array(n);
   var el = function (id) { return document.getElementById(id); };
-  var elLines = el('lh-lines'), elDef = el('lh-def'), elScore = el('lh-score'), elMsg = el('lh-msg');
+  var elLines = el('lh-lines'), elDef = el('lh-def'), elMsg = el('lh-msg');
+  // 左上の点数。目標の形との一致度を 100 点満点で出す。お題が無い間（p < 0）は、出し方を小さく書く。ok = 合格
+  var elPts = document.createElement('p'), ptsWas = ''; host.appendChild(elPts);
+  function mark(p, ok) {
+    var h = p < 0 ? 'お題を選ぶと点数が出ます' : '<b>' + p + '</b>点' + (ok ? '<span>合格</span>' : '');
+    if (h === ptsWas) return;
+    ptsWas = h; elPts.className = 'tk__score' + (p < 0 ? ' is-hint' : ok ? ' is-ok' : ''); elPts.innerHTML = h;
+  }
   var gcv = el('lh-graph'), gbox = el('lh-graph-box'), gctx = gcv && gcv.getContext ? gcv.getContext('2d') : null;
   var QM = M.P.heat * Math.sqrt(2 * Math.PI) * M.P.radius / VIEW.speed;   // 機械の速さで、線の中心の升目が受ける熱の合計（入熱の物差し）
 
@@ -352,7 +359,9 @@
     if (target && !cleared && !shown && score >= VIEW.pass && !cur && !hand && !queue.length && M.hot === 0) { cleared = true; passed[goal] = true; host.classList.add('is-cleared'); burst(CX, CY, 160); sync(); }
     var tl = String(lines); if (elLines && elLines.textContent !== tl) elLines.textContent = tl;   // 同じなら書かない（読み上げが繰り返さない）
     var td = mx.toFixed(2); if (elDef && elDef.textContent !== td) elDef.textContent = td;
-    var ts = target ? Math.round(score * 100) + '%' : '-'; if (elScore && elScore.textContent !== ts) elScore.textContent = ts;
+    var pt = target ? Math.round(score * 100) : -1, pq = Math.round(VIEW.pass * 100);
+    if (score < VIEW.pass && pt >= pq) pt = pq - 1;   // 合格に届かない間は、四捨五入で合格の点に見せない
+    mark(pt, cleared && score >= VIEW.pass);
     var tm = cleared ? (goal === 'fix' ? TEXT.fixed : TEXT.done) : shown && target ? TEXT.demo
       : hand ? '速さ: 機械の ' + (hand.v / VIEW.speed).toFixed(1) + ' 倍' + (hand.v < VIEW.speed * 0.75 ? '（遅い。焼きすぎに注意）' : hand.v > VIEW.speed * 2 ? '（速い。熱が足りない）' : '')
       : handMode && result ? '入熱のむら ±' + Math.round(result.mura * 100) + '%（機械は ±0%）。' + (result.over ? '赤い所は遅すぎて焼きすぎ。かえって曲がりが小さくなります。' : result.low ? '青い所は速すぎて、熱が足りません。' : result.mura <= 0.08 ? '職人の手つきです。' : '')

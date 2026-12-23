@@ -717,9 +717,8 @@ html { overflow-x: hidden; }
   .tiles a:hover::before, .theme a:hover::before, .cards a:hover::before { transform: translateX(-180%) skewX(-18deg); }
 }
 
-/* 線状加熱の体験: 合格したお題に ✓、合格の間は一致度の色を変える、ヒントとお手本を使えない理由、低い画面では板を低く。計算の数字は語の途中で折り返さない */
+/* 線状加熱の体験: 合格したお題に ✓、ヒントとお手本を使えない理由、低い画面では板を低く。計算の数字は語の途中で折り返さない */
 .lh__bar button.is-done::after { content: "✓"; margin-left: 4px; }
-.lh__box.is-cleared #lh-score { color: #ffb347; }
 .lh__grp > .lh__why { margin: 0 0 0 4px; }
 .lh__why[hidden] { display: none; }
 .phero__hud > span:not(.live) { white-space: nowrap; }
@@ -790,6 +789,14 @@ html.is-zoom { overflow: hidden; }
 .tk__out { min-height: 1.7em; margin: 10px 0 0; font-size: 14px; font-weight: 700; }
 .tk__out .ok { color: #9fe8a8; }
 .tk__out .ng { color: #ffb36b; }
+/* 体験の点数: 絵の左上に大きく出す（js/taiken.js と js/lineheat.js が入れる）。お題を選ぶ前（is-hint）は小さい一言、合格（is-ok）は緑 */
+.tk__score { position: absolute; z-index: 1; left: 22px; top: 16px; margin: 0; font-family: var(--en); font-size: clamp(16px, 3.4vw, 26px); font-weight: 700; line-height: 1; color: #f3f7fd; text-shadow: 0 2px 10px #061330, 0 0 3px #061330; font-variant-numeric: tabular-nums; pointer-events: none; -webkit-user-select: none; user-select: none; }
+.tk__score b { margin-right: 4px; font-size: clamp(46px, 11vw, 80px); }
+.tk__score span { display: inline-block; margin-left: .5em; padding: .16em .4em; border: 2px solid; font-size: .8em; vertical-align: .4em; }
+.tk__score.is-ok { color: #9fe8a8; }
+.tk__score.is-hint { font-size: clamp(12px, 2vw, 15px); color: #b4c6e2; }
+.lh__box .phero__hud { left: auto; right: 14px; }   /* 線状加熱の計算の数字は右上に。スマホでは点数の下に */
+@media (max-width: 640px) { .lh__box .phero__hud { left: 10px; right: auto; top: max(70px, 11vw + 24px); } }
 .tk__back { margin: 26px 0 0; font-size: 14px; }
 .tk__back .fa { margin-right: 6px; }
 /* 404: き裂を溶接でつなぐ */

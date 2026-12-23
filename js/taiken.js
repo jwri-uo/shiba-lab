@@ -1,6 +1,6 @@
 /* 体験のページ（taiken-*.html）の計算と描画。ページにある体験の箱（id="d-…"）だけを動かす。
    どれも考え方を示す簡易デモで、研究室の解析コードそのものではない。数式は各体験の頭に書いた。
-   線状加熱と同じく、どの体験も描く面の好きな所を押して（押したまま動かして）操作し、お題と合格の目安がある。 */
+   線状加熱と同じく、どの体験も描く面の好きな所を押して（押したまま動かして）操作する。お題の出来は、左上に 100 点満点で大きく出す。 */
 (function () {
   'use strict';
   if (!document.querySelector('.tk[id^="d-"]') || !HTMLCanvasElement.prototype.getContext) return;
@@ -9,6 +9,8 @@
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const pct = v => Math.round(v * 100);
+  // 点数（0〜100）。四捨五入するが、合格（pass）に届かない間は、合格の点に見せない
+  const pts = (v, pass) => { const p = Math.round(v * 100), q = Math.round(pass * 100); return v < pass - 1e-9 && p >= q ? q - 1 : p; };
   // 色の段階。BEAD = 溶けた金属（冷えた灰 → 赤 → 橙 → 白）、DIV = 圧縮（青）と引張（赤）、SEQ = たわみ（暗い青 → 明るい水色）
   const BEAD = [[0, [150, 158, 172]], [0.12, [120, 60, 45]], [0.3, [200, 45, 20]], [0.55, [255, 120, 30]], [0.8, [255, 205, 100]], [1, [255, 250, 230]]];
   const DIV = [[0, [40, 90, 200]], [0.5, [235, 240, 248]], [1, [220, 70, 50]]];
@@ -28,12 +30,12 @@
   // 向き a を b へ、近い回り方で k の割合だけ近づける
   const turn = (a, b, k) => a + ((((b - a) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI) * k;
 
-  // 描く面。幅に合わせ、高さは幅 × aspect。s = 幅 / 360 を、線の太さや字の大きさの物差しにする
-  function stage(card, aspect) {
+  // 描く面。幅に合わせ、高さは幅 × aspect + room。s = 幅 / 360 を、線の太さや字の大きさの物差しにする
+  function stage(card, aspect, room = 0) {
     const cv = card.querySelector('canvas'), ctx = cv.getContext('2d');
     const st = { cv, ctx, W: 0, H: 0, onfit: null };
     const fit = () => {
-      const w = Math.round(cv.parentNode.clientWidth) || 320, h = Math.round(w * aspect), d = Math.min(2, window.devicePixelRatio || 1);
+      const w = Math.round(cv.parentNode.clientWidth) || 320, h = Math.round(w * aspect) + room, d = Math.min(2, window.devicePixelRatio || 1);
       if (w === st.W && h === st.H && cv.width === Math.round(w * d)) return;
       st.W = w; st.H = h; cv.style.height = h + 'px'; cv.width = Math.round(w * d); cv.height = Math.round(h * d);
       ctx.setTransform(d, 0, 0, d, 0, 0);
@@ -44,6 +46,15 @@
     if ('ResizeObserver' in window) new ResizeObserver(fit).observe(cv.parentNode); else window.addEventListener('resize', fit);
     st.pos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * st.W / r.width, y: (e.clientY - r.top) * st.H / r.height }; };
     return st;
+  }
+  // 左上の点数。p が null の間は、点数の出し方（hint）を小さく書く。ok = 合格
+  function scorer(st, hint = 'お題を選ぶと点数が出ます') {
+    const el = document.createElement('p'); let last = ''; st.cv.parentNode.appendChild(el);
+    const mark = (p, ok) => {
+      const k = p === null ? hint : `<b>${p}</b>点` + (ok ? '<span>合格</span>' : ''); if (k === last) return; last = k;
+      el.className = 'tk__score' + (p === null ? ' is-hint' : ok ? ' is-ok' : ''); el.innerHTML = k;
+    };
+    mark(null); return mark;
   }
   // 画面に見えている間だけ動かす（裏のタブでも止める）。
   // 「動きを止める」の間は勝手には動かさず、操作している間とその後2.5秒、お手本と試験（busy）の間だけ動かす（ほかの時は止めた絵を1枚描いて待つ）
@@ -88,17 +99,9 @@
     for (let y = 0; y < H; y += 24) { ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); }
     ctx.stroke();
   }
-  // 箱の左上と右下には飾りの角（26px）がある。小さい画面では、そこに掛かる字を内側へずらす
-  const TLX = s => Math.max(10 * s, 16), TLY = s => Math.max(16 * s, 27);
+  // 何の絵かの一言。左上は点数の場所なので、左下に書く（right なら右下。右下の飾りの角 26px は避ける）
+  function caption(ctx, st, str, right) { const s = st.W / 360, m = Math.max(10 * s, 16); label(ctx, str, right ? st.W - 40 : m, st.H - Math.max(8 * s, 7), 10.5 * s, 'rgba(230,238,250,.9)', right ? 'right' : 'left'); }
   function label(ctx, str, x, y, px, col, al) { ctx.fillStyle = col || 'rgba(180,198,226,.9)'; ctx.font = `${Math.max(px, 10)}px ${FONT}`; ctx.textAlign = al || 'left'; ctx.fillText(str, x, y); ctx.textAlign = 'left'; }
-  // 右上の札（お題の一致など）。good なら緑
-  function badge(ctx, W, s, str, good) {
-    ctx.font = `700 ${Math.max(12 * s, 11)}px ${FONT}`;
-    const w = ctx.measureText(str).width + 14 * s, h = Math.max(20 * s, 19), x = W - w - Math.max(8 * s, 10), y = Math.max(8 * s, 8);
-    ctx.fillStyle = good ? 'rgba(28,86,48,.9)' : 'rgba(4,11,29,.75)'; ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = good ? '#9fe8a8' : 'rgba(109,182,255,.6)'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-    ctx.fillStyle = good ? '#d8ffdc' : '#f3f7fd'; ctx.textAlign = 'center'; ctx.fillText(str, x + w / 2, y + h * 0.72); ctx.textAlign = 'left';
-  }
   // 下の一行に結果を出す（同じ文なら書き直さない。読み上げが繰り返さないように）
   function sayer(out) {
     let last = '';
@@ -138,7 +141,7 @@
   // 溶接の止端: 表面の応力 σ = σ0 - 1.5c。σ0 は、どこでも 0.2 の引張に、4つの止端で 0.8 の引張の山を足したもの。
   // 疲労試験では、σ が正の止端から 10^(7 - 3σ) 回でき裂が出るとする。球は 640 個まで
   if (card('d-peen')) (function () {
-    const card = document.getElementById('d-peen'), st = stage(card, 0.62), say = sayer(card.querySelector('.out')), testBtn = card.querySelector('[data-a="test"]');
+    const card = document.getElementById('d-peen'), UP = 24, st = stage(card, 0.62, UP), mark = scorer(st), say = sayer(card.querySelector('.out')), testBtn = card.querySelector('[data-a="test"]');
     const N = 96, NT = 120, BUD = 640;
     const top = new Float64Array(N), bot = new Float64Array(N), toe = new Float64Array(NT), k0 = new Float64Array(N), w = new Float64Array(N + 1);
     const TGT = { arc: u => 0.0812 * 4 * u * (1 - u), s: u => 0.02 * Math.sin(2 * Math.PI * u), flat: () => 0 };
@@ -160,14 +163,18 @@
       else wmax = goal === 'arc' ? 0.0812 : goal === 's' ? 0.02 : 0.1;
       testBtn.hidden = goal !== 'toe';
     }
-    const G = () => { const W = st.W, H = st.H; return { W, H, s: W / 360, x0: 0.07 * W, x1: 0.93 * W, yc: 0.5 * H, th: 5 * W / 360, kd: 0.22 * H / wmax }; };
-    const lift = (g, v) => clamp(v * g.kd, -0.42 * g.H, 0.42 * g.H);   // 曲げすぎても、板が面の外へ出ないように
+    // UP = 絵の上に空ける点数の場所（スマホで、山形やS字の線が点数に掛からないように）。h = その下の高さ
+    const G = () => { const W = st.W, H = st.H, h = H - UP; return { W, H, h, s: W / 360, x0: 0.07 * W, x1: 0.93 * W, yc: UP + 0.5 * h, th: 5 * W / 360, kd: 0.22 * h / wmax }; };
+    const lift = (g, v) => clamp(v * g.kd, -0.42 * g.h, 0.42 * g.h);   // 曲げすぎても、板が面の外へ出ないように
     const yAt = (g, x) => { const f = clamp((x - g.x0) / (g.x1 - g.x0), 0, 1) * N, i = Math.min(N - 1, Math.floor(f)); return g.yc - lift(g, w[i] + (w[i + 1] - w[i]) * (f - i)); };
-    const J = () => { const W = st.W, H = st.H, yp = 0.6 * H; return { W, H, s: W / 360, yp, yb: yp + 0.2 * H, xb: 0.26 * W, bw: 0.065 * W, bh: 0.045 * H, xr: 0.7 * W, rt: 0.02 * W, fl: 0.05 * W, yr: 0.24 * H }; };
+    const J = () => { const W = st.W, H = st.H, h = H - UP, yp = UP + 0.6 * h; return { W, H, s: W / 360, yp, yb: yp + 0.2 * h, xb: 0.26 * W, bw: 0.065 * W, bh: 0.045 * h, xr: 0.7 * W, rt: 0.02 * W, fl: 0.05 * W, yr: UP + 0.24 * h }; };
     const toes = () => { const j = J(); return [j.xb - j.bw, j.xb + j.bw, j.xr - j.rt - j.fl, j.xr + j.rt + j.fl]; };
     const surf = (j, x) => { const db = Math.abs(x - j.xb), dr = Math.abs(x - j.xr); if (db < j.bw) return j.yp - j.bh * (1 - (db / j.bw) ** 2); if (dr <= j.rt) return j.yr; if (dr < j.rt + j.fl) return j.yp - (j.rt + j.fl - dr); return j.yp; };
     function sigAt(x) { const W = st.W; let v = 0.2; for (const t of toes()) v += 0.8 * Math.exp(-(((x - t) / (0.014 * W)) ** 2)); return v - 1.5 * cov(toe[clamp(Math.floor(x / W * NT), 0, NT - 1)]); }
     const add = (arr, n, f) => { for (let i = Math.max(0, Math.floor(f - 4)); i <= Math.min(n - 1, Math.ceil(f + 4)); i++) arr[i] += Math.exp(-((i - f) ** 2) / 4.5); };
+    // 点数: 曲げるお題は形の一致。止端のお題は、4つの止端を守れた度合い（応力 σ を 1 から 0 まで下げると、1つ 25 点）
+    const grade = () => goal === 'free' ? null : goal === 'toe' ? pts(toes().reduce((a, x) => a + clamp(1 - sigAt(x), 0, 1), 0) / 4, 1) : pts(score, 0.85);
+    const passed = () => goal === 'toe' ? !!(test && test.done && test.sig.every(v => v <= 0)) : goal !== 'free' && score >= 0.85;
     const dent = d => { if (dents.length < 900) dents.push(d); else dents[(Math.random() * 900) | 0] = d; };
     reset();
     group(card, 'goal', v => { goal = v; reset(); });
@@ -228,7 +235,7 @@
 
       band(ctx, W, H);
       if (goal !== 'toe') {
-        label(ctx, '横から見た板（曲がりは拡大）', TLX(s), TLY(s), 10.5 * s);
+        caption(ctx, st, '横から見た板（曲がりは拡大）');
         const X = i => g.x0 + (g.x1 - g.x0) * i / N, Y = i => g.yc - lift(g, w[i]);
         ctx.fillStyle = '#56627a';
         for (const x of [g.x0, g.x1]) { const y = g.yc + g.th / 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 6 * s, y + 11 * s); ctx.lineTo(x + 6 * s, y + 11 * s); ctx.closePath(); ctx.fill(); }
@@ -249,9 +256,8 @@
         ctx.fillStyle = 'rgba(36,44,58,.6)'; ctx.beginPath();
         for (const [u, sd] of dents) { const x = g.x0 + (g.x1 - g.x0) * u, y = yAt(g, x) - sd * (g.th / 2 - 0.7 * s); ctx.moveTo(x + 1.2 * s, y); ctx.arc(x, y, 1.2 * s, 0, 7); }
         ctx.fill();
-        if (TGT[goal]) badge(ctx, W, s, `一致 ${pct(score)}%`, score >= 0.85);
       } else {
-        label(ctx, '溶接部の断面（右は、溶接した補強の板）', TLX(s), TLY(s), 10.5 * s);
+        caption(ctx, st, '溶接部の断面（右は、溶接した補強の板）');
         const x0 = 0.03 * W, x1 = 0.97 * W, T4 = toes();
         ctx.fillStyle = '#7b879b'; ctx.fillRect(x0, j.yp, x1 - x0, j.yb - j.yp);
         ctx.fillStyle = '#8f9bb0'; ctx.beginPath(); ctx.moveTo(j.xb - j.bw, j.yp);
@@ -267,7 +273,7 @@
         ctx.fill();
         for (const x of T4) { ctx.strokeStyle = rgb(ramp(DIV, 0.5 + 0.5 * clamp(sigAt(x) / 0.8, -1, 1))); ctx.lineWidth = 1.6 * s; ctx.beginPath(); ctx.arc(x, j.yp, 7 * s, 0, 7); ctx.stroke(); }
         label(ctx, '止端', T4[0] - 9 * s, j.yp - 9 * s, 10.5 * s, '#f3f7fd', 'right');
-        const bw = 0.2 * W, bx = W - Math.max(8 * s, 10) - bw, by = TLY(s) + 7 * s;   // 見出しの下の段に置く（スマホで見出しと重ならないように）
+        const bw = 0.2 * W, bx = W - Math.max(8 * s, 10) - bw, by = Math.max(8 * s, 12);
         label(ctx, '球の残り', bx - 5 * s, by + 8.5 * s, 10 * s, null, 'right');
         ctx.fillStyle = 'rgba(4,11,29,.6)'; ctx.fillRect(bx, by, bw, 9 * s); ctx.fillStyle = left > BUD * 0.1 ? '#9fd0ff' : '#ffb36b'; ctx.fillRect(bx, by, bw * left / BUD, 9 * s);
         if (test) {   // 疲労試験: 引張の残る止端から、き裂が板の厚さの方へ伸びる
@@ -286,6 +292,7 @@
       ctx.fillStyle = 'rgba(221,227,236,.45)'; ctx.beginPath(); for (const b of balls) if (b.hit) { ctx.moveTo(b.x + 1.5 * s, b.y); ctx.arc(b.x, b.y, 1.5 * s, 0, 7); } ctx.fill();
       if (a && (down || fire || ptr.hover)) nozzle(ctx, a, s, (down || fire) && !busy && !(goal === 'toe' && left <= 0));
 
+      mark(grade(), passed());
       if (goal === 'toe') {
         const safe = toes().filter(x => sigAt(x) < 0).length;
         if (test && test.done) { const bad = test.sig.filter(v => v > 0); if (bad.length) say(`${fmt(Math.pow(10, 7 - 3 * Math.max(...bad)))}回で、止端から疲労き裂が出ました。赤い止端に、もっと球を当てよう`, 'ng'); else say('1000万回くり返しても、き裂は出ませんでした。合格です', 'ok'); }
@@ -293,14 +300,14 @@
         else if (!dents.length) say('赤い所ほど引張が強く、疲労き裂が出やすい所です。上から押して球を当て、青（圧縮）に変えよう');
         else say(`圧縮に変わった止端 ${safe}/4、球の残り ${pct(left / BUD)}%` + (safe === 4 ? '。「疲労試験」で確かめよう' : left <= 0 ? '。球がなくなりました。「最初から」でやり直そう' : ''), safe === 4 ? 'ok' : left <= 0 ? 'ng' : '');
       } else if (goal === 'free') say(dents.length ? '球を当てた面が伸びて、その面がふくらむように曲がります（上の面に当てると山形、下の面に当てると谷形）' : '板の上か下を押したままにすると、押した所から球が飛びます。押したまま動かすと、好きな所に当てられます');
-      else if (score >= 0.85) say(`形の一致 ${pct(score)}%。合格です`, 'ok');
-      else say(`形の一致 ${pct(score)}%。${HINT[goal]}`);
+      else if (score >= 0.85) say(`形の一致 ${pts(score, 0.85)}%。合格です`, 'ok');
+      else say(`形の一致 ${pts(score, 0.85)}%。${HINT[goal]}`);
     }, () => !!(test && !test.done) || balls.length > 0);
     autoBtn(card, async () => {
       const gv = goal === 'free' ? 'arc' : goal;
       card.querySelector(`[data-g="goal"][data-v="${gv}"]`).click(); await sleep(400);
       // ノズルは板の面から一定の距離に置く。S字とまっすぐは、上と下を交互に当てる（途中で大きく反って、面を取り違えないように）
-      const sweep = (u0, u1, dir, sec) => { fire = true; return glide(sec, f => { const g = G(), x = g.x0 + (g.x1 - g.x0) * (u0 + (u1 - u0) * f); ptr = { x, y: yAt(g, x) - dir * 0.14 * g.H, hover: false }; }).then(() => { fire = false; }); };
+      const sweep = (u0, u1, dir, sec) => { fire = true; return glide(sec, f => { const g = G(), x = g.x0 + (g.x1 - g.x0) * (u0 + (u1 - u0) * f); ptr = { x, y: yAt(g, x) - dir * 0.14 * g.h, hover: false }; }).then(() => { fire = false; }); };
       if (gv === 'arc') for (const [a, b] of [[0, 1], [1, 0], [0, 1]]) await sweep(a, b, 1, 1.1);
       else if (gv === 's') for (let k = 0; k < 3; k++) { await sweep(k % 2 ? 0.5 : 0, k % 2 ? 0 : 0.5, 1, 0.55); await sweep(k % 2 ? 1 : 0.5, k % 2 ? 0.5 : 1, -1, 0.55); }
       else if (gv === 'flat') for (let k = 0; k < 2; k++) { await sweep(k ? 0.45 : 0.1, k ? 0.1 : 0.45, 1, 0.34); await sweep(k ? 0.9 : 0.6, k ? 0.6 : 0.9, -1, 0.2); }
@@ -310,7 +317,7 @@
       }
       ptr = null; await sleep(1200);
     });
-    STATE['d-peen'] = () => ({ goal, score, left, shots, safe: toes().filter(x => sigAt(x) < 0).length, testDone: !!(test && test.done), pass: goal === 'toe' ? !!(test && test.done && test.sig.every(v => v <= 0)) : score >= 0.85, mid: w[N / 2], cover: top.reduce((a, n) => a + cov(n), 0) / N, under: bot.reduce((a, n) => a + cov(n), 0) / N, yc: 0.5, x0: 0.07, x1: 0.93 });
+    STATE['d-peen'] = () => ({ goal, score, left, shots, safe: toes().filter(x => sigAt(x) < 0).length, testDone: !!(test && test.done), pass: passed(), points: grade(), mid: w[N / 2], cover: top.reduce((a, n) => a + cov(n), 0) / N, under: bot.reduce((a, n) => a + cov(n), 0) / N, yc: G().yc / st.H, x0: 0.07, x1: 0.93 });
   })();
 
   // ---- 凝固割れ ----
@@ -318,7 +325,7 @@
   // 柱状晶は溶融池の縁に垂直に育つとして、x = x0 + ∫h'² dd、y = h(d) をたどる。中心線（y = 0.15）での結晶の角度が 55°を超えたら
   // （v > 0.573）、中心線に割れを出す。トーチは押している所へ1秒に幅の 0.75 倍まで追いつき、その速さを幅の 0.7 倍/秒で割った値を v とする
   if (card('d-crack')) (function () {
-    const card = document.getElementById('d-crack'), st = stage(card, 0.6), say = sayer(card.querySelector('.out'));
+    const card = document.getElementById('d-crack'), st = stage(card, 0.6), mark = scorer(st), say = sayer(card.querySelector('.out'));
     const YE = 0.04, M = 64, SEAM = 84, VREF = 0.7, LIMIT = 3;
     function makeShape(v) {
       const a = 1.3 + 3.4 * v, q = 2 - 0.97 * v;
@@ -378,6 +385,10 @@
       }
       if (goal === 'seam') { const n = covered(); if (t0 < 0 && n > 0) t0 = now; if (t1 < 0 && n >= 0.97) t1 = now; }
     }
+    // 点数: おおえた割合（97% で全部とみなす）から、割れた割合と、2秒を超えた分（1秒 20 点）を引き、割れがあればさらに 20 点引く。
+    // こうすると、合格（割れなしで3秒以内）がちょうど 80 点以上になる
+    const passed = tm => t1 >= 0 && !crk.some(x => x) && tm <= LIMIT;
+    const grade = tm => { const c = crk.reduce((a, x) => a + x, 0) / SEAM; return clamp(pts(Math.min(1, covered() / 0.97) - c - 0.2 * Math.max(0, tm - 2) - (c ? 0.2 : 0), 0.8), 0, 100); };
     function addSample(g) {
       const S = shapeOf(v), p = smp[smp.length - 1], q = { x: torch.x / g.W, y: torch.y / g.W, a: ang, v, t: now, cr: S.th > 55, k: stroke, r: smp.length % 2 === 0, j: R() - 0.5 };
       smp.push(q); if (q.cr) anyCrack = true;
@@ -469,8 +480,9 @@
         ctx.moveTo(ptr.x - 1.6 * B, ptr.y); ctx.lineTo(ptr.x + 1.6 * B, ptr.y); ctx.moveTo(ptr.x, ptr.y - 1.6 * B); ctx.lineTo(ptr.x, ptr.y + 1.6 * B); ctx.stroke();
       }
       inset(ctx, g, torch && down ? v : vShow);
-      label(ctx, '上から見た2枚の板', TLX(s), TLY(s), 11 * s, '#f3f7fd');
+      caption(ctx, st, '上から見た2枚の板');
       const tm = t0 < 0 ? 0 : (t1 >= 0 ? t1 : now) - t0;
+      mark(goal === 'seam' ? grade(tm) : null, passed(tm));
       if (goal === 'seam') { label(ctx, `${tm.toFixed(1)} 秒`, g.sx0, g.sy + 2.2 * B + 8 * s, 12 * s, tm > LIMIT ? '#ffb36b' : '#f3f7fd'); label(ctx, '継ぎ目', g.sx1, g.sy - 1.8 * B, 10.5 * s, '#ffd98a', 'right'); }
 
       const S = shapeOf(torch && down ? v : vShow), th = Math.round(S.th);
@@ -492,11 +504,11 @@
         await glide(Math.hypot(xb - xa, yb - ya) / (vv * VREF * g.W), f => { ptr = { x: xa + (xb - xa) * f, y: ya + (yb - ya) * f, hover: false }; });
         await sleep(120); down = false; ptr = null; await sleep(500);
       };
-      await run(0.08, 0.3, 0.52, 0.3, 0.95);
+      await run(0.08, 0.47, 0.52, 0.47, 0.95);
       await run(0.05, 0.72, 0.95, 0.72, 0.45);
       await sleep(900);
     });
-    STATE['d-crack'] = () => { const tm = t0 < 0 ? 0 : (t1 >= 0 ? t1 : now) - t0, cr = crk.some(x => x); return { goal, cover: covered(), seamCrack: cr, crack: anyCrack, time: tm, done: t1 >= 0, pass: t1 >= 0 && !cr && tm <= LIMIT, v, n: smp.length, sy: 0.72 }; };
+    STATE['d-crack'] = () => { const tm = t0 < 0 ? 0 : (t1 >= 0 ? t1 : now) - t0, cr = crk.some(x => x); return { goal, cover: covered(), seamCrack: cr, crack: anyCrack, time: tm, done: t1 >= 0, pass: passed(tm), points: goal === 'seam' ? grade(tm) : null, v, n: smp.length, sy: 0.72 }; };
   })();
 
   // ---- 摩擦攪拌接合（FSW） ----
@@ -505,7 +517,7 @@
   // U = 送りの速さ（幅の 0.1 倍/秒を1）、Ω = 0.5〜5（つまみ）。比 K = Ω/2U が 0.8 より小さいと前進側に空洞を出し、
   // 4 を超える状態（遅すぎる・止まる）が合わせて 0.4 秒を超えると、熱が入りすぎてばりを出す（傾向の目安）。押し込んだ直後は 0.6 秒待つ
   if (card('d-fsw')) (function () {
-    const card = document.getElementById('d-fsw'), st = stage(card, 0.6), say = sayer(card.querySelector('.out')), rot = card.querySelector('input[type=range]');
+    const card = document.getElementById('d-fsw'), st = stage(card, 0.6), mark = scorer(st), say = sayer(card.querySelector('.out')), rot = card.querySelector('input[type=range]');
     const SEAM = 88, LIMIT = 8, NP = 260, R = rnd(13);
     // 下書きは2枚: A = 混ぜた跡の地、B = 年輪の模様・空洞・ばり・抜き穴（後の区間の地に塗りつぶされないように、上に重ねる）
     const lA = document.createElement('canvas'), ca = lA.getContext('2d'), lB = document.createElement('canvas'), cb = lB.getContext('2d'), cover = new Uint8Array(SEAM), bad = new Uint8Array(SEAM), P = [];
@@ -560,6 +572,10 @@
       }
       if (goal === 'seam') { const n = covered(); if (t0 < 0 && n > 0) t0 = now; if (t1 < 0 && n >= 0.97) t1 = now; }
     }
+    // 点数: つなげた割合（97% で全部とみなす）から、欠陥の割合と、3秒を超えた分（1秒 4 点）を引き、欠陥があればさらに 20 点引く。
+    // こうすると、合格（欠陥なしで8秒以内）がちょうど 80 点以上になる
+    const passed = tm => t1 >= 0 && !bad.some(x => x) && tm <= LIMIT;
+    const grade = tm => { const c = bad.reduce((a, x) => a + x, 0) / SEAM; return clamp(pts(Math.min(1, covered() / 0.97) - c - 0.04 * Math.max(0, tm - 3) - (c ? 0.2 : 0), 0.8), 0, 100); };
     function addSample(g, K, vd, fl) {
       const p = smp[smp.length - 1], q = { x: tool.x / g.W, y: tool.y / g.W, a: ang, K, vd, fl, k: stroke, t: now, j: R() };
       smp.push(q); if (vd) nVoid++; if (fl) nFlash++;
@@ -646,8 +662,9 @@
         if (plunge >= 1) { label(ctx, '前進側', tool.x - sn * 3.9 * Rp, tool.y + c * 3.9 * Rp + 4 * s, 10 * s, '#ffc98a', 'center'); label(ctx, '後退側', tool.x + sn * 3.9 * Rp, tool.y - c * 3.9 * Rp + 4 * s, 10 * s, '#9fd0ff', 'center'); }
       } else if (ptr && ptr.hover) { ctx.strokeStyle = 'rgba(243,247,253,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(ptr.x, ptr.y, Rs, 0, 7); ctx.stroke(); }
       inset(ctx, g, Ushow, O);
-      label(ctx, '上から見た2枚の板', TLX(s), TLY(s), 11 * s, '#f3f7fd');
+      caption(ctx, st, '上から見た2枚の板');
       const tm = t0 < 0 ? 0 : (t1 >= 0 ? t1 : now) - t0;
+      mark(goal === 'seam' ? grade(tm) : null, passed(tm));
       if (goal === 'seam') label(ctx, `${tm.toFixed(1)} 秒`, g.sx0, g.sy + 1.6 * Rs + 12 * s, 12 * s, tm > LIMIT ? '#ffb36b' : '#f3f7fd');
 
       const U = us / (0.1 * W), K = O / (2 * Math.max(U, 1e-3)), kt = K > 9.9 ? '10 以上' : K.toFixed(1);
@@ -672,7 +689,7 @@
       await glide((xb - xa) / (0.13 * g.W), f => { ptr = { x: xa + (xb - xa) * f, y: g.sy, hover: false }; });
       await sleep(150); down = false; ptr = null; await sleep(1000);
     });
-    STATE['d-fsw'] = () => { const tm = t0 < 0 ? 0 : (t1 >= 0 ? t1 : now) - t0, b = bad.some(x => x); return { goal, cover: covered(), voids: nVoid, flashes: nFlash, time: tm, done: t1 >= 0, pass: t1 >= 0 && !b && tm <= LIMIT, K: Om() / (2 * Math.max(us / (0.1 * st.W), 1e-3)), sy: 0.6 }; };
+    STATE['d-fsw'] = () => { const tm = t0 < 0 ? 0 : (t1 >= 0 ? t1 : now) - t0; return { goal, cover: covered(), voids: nVoid, flashes: nFlash, time: tm, done: t1 >= 0, pass: passed(tm), points: goal === 'seam' ? grade(tm) : null, K: Om() / (2 * Math.max(us / (0.1 * st.W), 1e-3)), sy: 0.6 }; };
   })();
 
   // ---- デジタルツイン ----
@@ -680,7 +697,7 @@
   // センサーの値には ±6% の誤差を入れる。ツインは 25×25 の候補の位置ごとに、測った値に最もよく合う P を閉じた式で求め、
   // 残差の最も小さい位置を、さらに細かく探して推定する。おもりの位置から 0.08 以内なら「当たり」
   if (card('d-twin')) (function () {
-    const card = document.getElementById('d-twin'), st = stage(card, 0.58), say = sayer(card.querySelector('.out'));
+    const card = document.getElementById('d-twin'), st = stage(card, 0.63, 40), mark = scorer(st, '「当てっこ20回」で点数が出ます'), say = sayer(card.querySelector('.out'));
     const NM = 5, MN = NM * NM, NG = 64, GC = 25, MAXS = 4, HIT = 0.08;
     const KK = new Float64Array(MN); { let j = 0; for (let m = 1; m <= NM; m++) for (let n = 1; n <= NM; n++) KK[j++] = 1 / ((m * m + n * n) ** 2); }
     const basis = (x, y, out) => { let j = 0; for (let m = 1; m <= NM; m++) { const a = Math.sin(m * Math.PI * x); for (let n = 1; n <= NM; n++) out[j++] = a * Math.sin(n * Math.PI * y); } return out; };
@@ -717,7 +734,7 @@
     }
     // センサーがほぼ一列か（いちばん離れた2つを結ぶ線から、どれも 0.05 以内）
     const inLine = () => { let i0 = 0, j0 = 1, dm = -1; for (let i = 0; i < sens.length; i++) for (let j = i + 1; j < sens.length; j++) { const d = Math.hypot(sens[i][0] - sens[j][0], sens[i][1] - sens[j][1]); if (d > dm) { dm = d; i0 = i; j0 = j; } } const [a1, b1] = sens[i0], [a2, b2] = sens[j0]; return sens.every(q => Math.abs((a2 - a1) * (b1 - q[1]) - (a1 - q[0]) * (b2 - b1)) / (dm || 1) < 0.05); };
-    const geo = () => { const W = st.W, H = st.H, s = W / 360, P = Math.min(0.4 * W, 0.7 * H), lx = Math.max(0.06 * W, 34); return { W, H, s, P, lx, rx: 0.94 * W - P, py: (H - P) / 2 }; };
+    const geo = () => { const W = st.W, H = st.H, s = W / 360, P = Math.min(0.4 * W, 0.7 * H), lx = Math.max(0.06 * W, 34); return { W, H, s, P, lx, rx: 0.94 * W - P, py: (H + 40 + 0.05 * W - P) / 2 }; };   // 板の上に、点数の場所（40px + 幅の 0.05 倍）を空ける
     const onPlate = (g, p) => { const u = (p.x - g.lx) / g.P, v = (p.y - g.py) / g.P; return u >= 0 && u <= 1 && v >= 0 && v <= 1 ? { u, v } : null; };
     drag(st, {
       down: p => {
@@ -774,6 +791,7 @@
       }
       label(ctx, '色: 明るいほど大きくたわむ。白い点はセンサー', W / 2, H - 5 * s, 10 * s, 'rgba(180,198,226,.75)', 'center');
       const hits = test ? test.hits.filter(Boolean).length : 0;
+      mark(test ? hits * 5 : null, !!(test && test.done) && hits >= 18);   // 1回当たるごとに 5 点
       if (msg) say(msg, 'ng');
       else if (test && test.done) say(`20回中 ${hits}回当たりました。` + (hits >= 18 ? '合格です' : '18回以上で合格。センサーの置き場所を変えてみよう'), hits >= 18 ? 'ok' : 'ng');
       else if (test) say(`当てっこ ${test.k}/20　当たり ${hits}`);
@@ -798,7 +816,7 @@
   // （d は柱の番号の差、σ = σ0(1 + T)、σ0 = 2.2）。熱い所ほど広く低く積もる。熱 T は積もらせた所で上がり、e^(-t/2.5) で冷め
   // （「待つ」の間は8倍速く）、横へ伝わる。T > 0.5 の所は高さがならされて流れる（だれ）。台の板の反りは、積んだ量に比例させて描く
   if (card('d-am')) (function () {
-    const card = document.getElementById('d-am'), st = stage(card, 0.62), say = sayer(card.querySelector('.out'));
+    const card = document.getElementById('d-am'), st = stage(card, 0.62), mark = scorer(st), say = sayer(card.querySelector('.out'));
     const NX = 160, S0 = 2.2, Q = 10, HMAX = 30;
     const h = new Float64Array(NX), T = new Float64Array(NX), tg = new Float64Array(NX), tmp = new Float64Array(NX);
     const TG = { wall: [[0.25, 0.75, 8]], steps: [[0.15, 0.38, 4], [0.38, 0.62, 8], [0.62, 0.85, 12]], pillars: [[0.2, 0.3, 14], [0.7, 0.8, 14]] };
@@ -839,7 +857,7 @@
       if (at) score = clamp(1 - ae / at, 0, 1);
       const mh = maxOf(h), mT = maxOf(T), de = Math.min(0.07 * H, 0.0021 * vol * g.hs), xc = W / 2, half = 0.46 * W, ypl = x => g.yp - de * ((x - xc) / half) ** 2;
       band(ctx, W, H);
-      label(ctx, '横から見る（台の板の反りは拡大）', TLX(s), TLY(s), 10.5 * s);
+      caption(ctx, st, '横から見る（台の板の反りは拡大）', true);
       ctx.fillStyle = '#7b879b'; ctx.beginPath();
       for (let i = 0; i <= 40; i++) { const x = 0.04 * W + 0.92 * W * i / 40; if (i) ctx.lineTo(x, ypl(x)); else ctx.moveTo(x, ypl(x)); }
       for (let i = 40; i >= 0; i--) { const x = 0.04 * W + 0.92 * W * i / 40; ctx.lineTo(x, ypl(x) + 7 * s); }
@@ -865,7 +883,6 @@
           ctx.lineTo(xr, y); if (i === NX - 1 || !tg[i + 1]) ctx.lineTo(xr, b);
         }
         ctx.stroke(); ctx.setLineDash([]);
-        badge(ctx, W, s, `一致 ${pct(score)}%`, score >= 0.8);
       }
       if (tx >= 0 && (ptr || fire)) {   // トーチ（下の面から少し上に浮かせる）
         const i = clamp(Math.round(ci), 0, NX - 1), yt = (tx >= g.x0 && tx <= g.x1 ? Y(i) : ypl(tx)) - 6 * s;
@@ -877,8 +894,9 @@
           ctx.fillStyle = r; ctx.beginPath(); ctx.arc(tx, yt + 4 * s, 18 * s, 0, 7); ctx.fill(); ctx.restore();
         }
       }
+      mark(TG[goal] ? pts(score, 0.8) : null, score >= 0.8);
       if (!vol) say(START[goal]);
-      else if (TG[goal]) { if (score >= 0.8) say(`形の一致 ${pct(score)}%。合格です`, 'ok'); else say(`形の一致 ${pct(score)}%` + (mT > 0.7 ? '。熱がたまって、積んだ金属が流れています。少し待とう' : ''), mT > 0.7 ? 'ng' : ''); }
+      else if (TG[goal]) { if (score >= 0.8) say(`形の一致 ${pts(score, 0.8)}%。合格です`, 'ok'); else say(`形の一致 ${pts(score, 0.8)}%` + (mT > 0.7 ? '。熱がたまって、積んだ金属が流れています。少し待とう' : ''), mT > 0.7 ? 'ng' : ''); }
       else say(`高さ ${mh.toFixed(1)} 層` + (mT > 0.7 ? '。熱がたまって、積んだ金属が流れています。少し待とう' : '。同じ所に続けて積むと、熱がたまって形がくずれます'), mT > 0.7 ? 'ng' : '');
     });
     autoBtn(card, async () => {
@@ -892,6 +910,6 @@
       }
       await sleep(600); ptr = null;
     });
-    STATE['d-am'] = () => ({ goal, score, pass: !!TG[goal] && score >= 0.8, maxH: maxOf(h), Tmax: maxOf(T), x0: 0.08, x1: 0.92 });
+    STATE['d-am'] = () => ({ goal, score, pass: !!TG[goal] && score >= 0.8, points: TG[goal] ? pts(score, 0.8) : null, maxH: maxOf(h), Tmax: maxOf(T), x0: 0.08, x1: 0.92 });
   })();
 })();
