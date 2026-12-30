@@ -8,7 +8,6 @@
   --white: #f3f7fd;
   --sub: #b4c6e2;
   --line: rgba(109, 182, 255, .45);
-  --tilecut: 26px;
 }
 
 body {
@@ -147,18 +146,15 @@ img { max-width: 100%; height: auto; vertical-align: middle; }
   .hero__nav { left: calc(var(--x0) + var(--fl) + var(--wf) + 14px); top: calc(var(--fh) - 46px); right: auto; bottom: auto; width: calc(var(--mw) + var(--mh) * .15838 - 10px); justify-content: flex-end; container-type: inline-size; }
   .hero__dot { width: 20px; }
   @container (max-width: 295px) { .hero__count { display: none; } }   /* 狭いときは、何枚目かの数字を出さない（止めるボタンと印だけ） */
-  .hero ~ .tiles { margin-top: 6px; }   /* タイルは写真の帯の下に（帯に重ねない） */
+  .hero ~ .tiles { margin-top: 10px; }   /* タイルは写真の帯の下に（帯に重ねない） */
 }
 
-/* 5枚のタイル */
-.tiles { position: relative; z-index: 2; list-style: none; margin: -18px 0 0; padding: 0 0 0 4px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
-.tiles li { clip-path: polygon(var(--tilecut) 0, 100% 0, calc(100% - var(--tilecut)) 100%, 0 100%); background: linear-gradient(160deg, rgba(109,182,255,.85), rgba(47,127,232,.25)); padding: 1px; }
-.tiles a { display: block; position: relative; aspect-ratio: 1.36; overflow: hidden; clip-path: polygon(var(--tilecut) 0, 100% 0, calc(100% - var(--tilecut)) 100%, 0 100%); background: var(--deep); text-decoration: none; }
-.tiles img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transition: transform .4s; }
-.tiles span { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; padding: 24px 44px 11px 22px; background: linear-gradient(transparent, rgba(6,19,48,.92) 55%); font-size: 14.5px; white-space: nowrap; letter-spacing: -.01em; }
-.tiles span::after { content: "\f054"; font-family: FontAwesome; font-size: 12px; position: absolute; right: 30px; bottom: 13px; }
-.tiles .is-long { font-size: 13px; letter-spacing: -.02em; }
-@media (min-width: 961px) and (max-width: 1100px) { .tiles .is-long { font-size: 12px; letter-spacing: -.03em; } .tiles span { padding-left: 18px; padding-right: 46px; } }   /* 狭い PC の画面で、長い題名が矢印にくっつかないように */
+/* 5枚のタイル（形は研究テーマのタイルと同じ。比・枠・角・影は .theme a とまとめて決める） */
+.tiles { position: relative; z-index: 2; list-style: none; margin: -18px 0 0; padding: 0 18px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+.tiles img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transition: transform .4s; }
+.tiles span { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; padding: 24px 28px 11px 12px; background: linear-gradient(transparent, rgba(6,19,48,.92) 55%); font-size: 14.5px; white-space: nowrap; letter-spacing: -.01em; }
+.tiles span::after { content: "\f054"; font-family: FontAwesome; font-size: 12px; position: absolute; right: 13px; bottom: 13px; }
+@media (max-width: 1100px) { .tiles span { padding-left: 8px; padding-right: 24px; font-size: 13px; } .tiles span::after { right: 10px; } }   /* 狭い PC の画面とスマホで、長い題名が矢印にくっつかないように */
 .tiles a:hover img { transform: scale(1.05); }
 
 /* お知らせ */
@@ -214,10 +210,10 @@ img { max-width: 100%; height: auto; vertical-align: middle; }
   .hero__en span::after { display: none; }
   .hero__menu { margin: 12px 0 0; transform: none; border-right: 1px solid var(--line); }
   .hero__menu a { transform: none; padding: 6px 14px; }
-  .tiles { margin-top: 14px; grid-template-columns: 1fr 1fr; padding: 0; }
+  .tiles { margin-top: 14px; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0; }
   .tiles li:last-child { grid-column: 1 / -1; }
   .tiles li:last-child a { aspect-ratio: 2.6; }
-  .tiles span { font-size: 13.5px; white-space: normal; }
+  .tiles span { white-space: normal; }
   .news { padding: 40px 0 0; }
   .news__head { flex-wrap: wrap; }
   .news__ttl { font-size: 25px; white-space: nowrap; }
@@ -235,14 +231,14 @@ img { max-width: 100%; height: auto; vertical-align: middle; }
 .themes { position: relative; z-index: 2; padding: 56px 18px 0; }
 .theme-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
 .theme-grid--4 { grid-template-columns: repeat(4, 1fr); gap: 18px; }
-.theme a { display: block; position: relative; aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid rgba(109,182,255,.75); border-radius: 12px; background: var(--deep); box-shadow: 0 0 14px rgba(47,127,232,.4); text-decoration: none; }
+.tiles a, .theme a { display: block; position: relative; aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid rgba(109,182,255,.75); border-radius: 12px; background: var(--deep); box-shadow: 0 0 14px rgba(47,127,232,.4); text-decoration: none; }
 .theme img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
 .theme__cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 36px 8px 10px; text-align: center; line-height: 1.35; background: linear-gradient(transparent, rgba(4,12,30,.93) 55%); }
 .theme__jp { display: block; font-size: 16px; font-weight: 700; letter-spacing: .03em; text-shadow: 0 1px 6px #000; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }   /* 題名は <wbr> と記号の所でだけ折る */
 .theme__en { display: block; margin-top: 2px; font-size: 10.5px; color: #d6e6ff; }
 .theme-grid--4 .theme__jp { font-size: 18px; }
 .theme-grid--4 .theme__en { font-size: 11.5px; }
-.theme a:hover { border-color: #cfe6ff; box-shadow: 0 0 24px rgba(109,182,255,.8); }
+.tiles a:hover, .theme a:hover { border-color: #cfe6ff; box-shadow: 0 0 24px rgba(109,182,255,.8); }
 .theme a:hover img { transform: scale(1.07); }
 .themes__note { margin: 12px 0 0; font-size: 12px; color: var(--sub); }
 
@@ -656,7 +652,6 @@ html { overflow-x: hidden; }
 
 /* キーボードで選んだ所の枠、本文へ移動するリンク、狭い画面と動画の見え方 */
 .gn .is-current a:focus-visible { outline-color: #fff; outline-offset: -4px; }
-.tiles li:has(> a:focus-visible) { padding: 3px; margin: -2px; background: #fff; }
 .tiles a:focus-visible img { transform: scale(1.05); }
 /* 写真だけを包むリンク（写真館・メンバー紹介・発表実績・OB）は、リンクが行の中の扱いで中の写真だけが箱なので、リンクの枠が描かれない。枠は写真のまわりに出す */
 .pics a:focus-visible > img, .doc--member td a:focus-visible > img, .doc--presentations td a:focus-visible > img, .doc--ob td a:focus-visible > img { outline: 2px solid var(--memorial-hi); outline-offset: 2px; }
@@ -889,7 +884,7 @@ body { color: #1c2a40; background: #fff; background-image: none; }
 .ft { border-top-color: #d6dfeb; color: #5b6b82; }
 .ft__big { color: rgba(47,127,232,.06); -webkit-text-stroke: 1px rgba(27,98,216,.3); }
 .fx-note { background: #fff; color: #1c2a40; border-color: #d6dfeb; }
-.theme a { border-color: rgba(27,98,216,.45); box-shadow: 0 2px 10px rgba(20,40,80,.08); }
+.tiles a, .theme a { border-color: rgba(27,98,216,.45); box-shadow: 0 2px 10px rgba(20,40,80,.08); }
 .themes__note { color: #5b6b82; }
 /* ヘッダー・写真の帯・タイル・ページの見出し */
 .hd__logo { filter: brightness(0); opacity: .88; }
